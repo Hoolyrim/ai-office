@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="ko" data-theme="calm">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="office-token" content="__OFFICE_TOKEN__">
+  <meta name="color-scheme" content="dark light">
+  <title>AGENT HQ · AI Office</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%2338bdf8%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <!-- 2.0 화면 뼈대(대화형): 왼쪽 대화 목록 / 오른쪽에 고른 대화 하나. 직원 구성 편집(#app의 조직 화면)은 설정에서만 연다 -->
+  <div class="shell" id="shell">
+    <aside class="sb" id="sidebar" aria-label="대화 목록과 설정"></aside>
+    <div class="shell-main">
+      <div class="shell-bar" id="shellBar"><button type="button" class="btn btn-sm btn-ghost" data-back aria-label="설정으로 돌아가기">‹ 설정</button><strong>직원 구성</strong></div>
+      <section class="work" id="work" hidden aria-label="대화">
+        <header class="ch-head">
+          <button type="button" class="icon-btn ch-back" id="chBack" data-back aria-label="대화 목록으로">‹</button>
+          <div class="ch-titles"><h1 id="chTitle" tabindex="-1">새 대화</h1><p id="chSub" hidden></p></div>
+          <div class="ch-actions" id="chActions"></div>
+        </header>
+        <p class="ch-notice" id="chNotice" role="status" hidden></p>
+        <div class="acct-box" id="acctBox" hidden></div>
+        <div class="ch-body" id="chBody" tabindex="0" aria-label="대화 내용"></div>
+        <form class="composer" id="composer" autocomplete="off">
+          <ol class="cq" id="composerQueue" aria-label="한 번에 보낼 업무" hidden></ol>
+          <ul class="chief-files" id="composerFiles" aria-label="붙인 파일" hidden></ul>
+          <label class="sr-only" for="composerText">AI 비서에게 보낼 말</label>
+          <textarea id="composerText" rows="1" maxlength="20000" placeholder="맡길 일을 적어 보내세요"></textarea>
+          <div class="composer-bar">
+            <button type="button" class="btn btn-sm btn-ghost" id="composerAttach" aria-label="파일 붙이기" title="파일 붙이기">📎</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="composerAdd" title="지금 적은 업무를 담고 다음 업무를 이어서 적습니다. 여러 건을 한 번에 맡길 때 씁니다">＋ 업무 추가</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="composerGuide" data-guides hidden title="이 대화에 쓸 수 있는 말 예시를 봅니다">예시</button>
+            <input type="file" id="composerFile" multiple hidden accept=".docx,.doc,.xlsx,.xls,.csv,.pptx,.ppt,.pdf,.txt,.md,.hwp,.hwpx,.png,.jpg,.jpeg,.gif,.webp">
+            <span class="composer-hint" id="composerHint"></span>
+            <button type="submit" class="btn btn-send" id="composerSend">보내기</button>
+          </div>
+        </form>
+      </section>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">HQ</span>
+        <div class="brand-text">
+          <strong class="logo">AGENT HQ</strong>
+          <span class="brand-sub" id="brandSub">AI OFFICE · 관제 시스템</span>
+        </div>
+        <span class="demo-badge" id="demoBadge" hidden title="데모 모드: 가상 조직을 보여주며 보기만 가능합니다">DEMO · 보기 전용</span>
+      </div>
+
+      <ul class="metrics" id="metrics" aria-label="조직 지표"></ul>
+
+      <div class="top-right">
+        <time class="clock" id="clock" aria-label="현재 시각">--:--:--</time>
+        <span class="conn" id="conn" role="status" aria-live="polite"><i aria-hidden="true"></i><span>연결 중…</span></span>
+        <button type="button" class="btn btn-sm" id="notifyBtn" aria-pressed="false" title="사용자 의견이 필요할 때 브라우저 알림 받기">알림 꺼짐</button>
+        <button type="button" class="btn btn-sm" id="companyBtn">회사 설정</button>
+        <button type="button" class="btn btn-sm" id="connectionsBtn">계정 연결</button>
+        <button type="button" class="btn btn-sm theme-toggle" id="themeToggle" aria-label="화면 테마 전환">
+          <span aria-hidden="true" class="theme-icon"></span><span id="themeLabel">차분함</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="tool-banners" id="toolBanners" role="status" aria-live="polite"></div>
+
+    <div class="commandbar">
+      <div class="command-input">
+      <form class="chief-form" id="chiefForm" autocomplete="off">
+        <label for="chiefInput" class="chief-label"><span aria-hidden="true">▶</span> 비서실장</label>
+        <input id="chiefInput" name="prompt" type="text" maxlength="4000"
+               placeholder="비서실장에게 업무 지시 — 예: 경쟁사 3곳 가격 정책 조사해서 보고서로 정리해 줘">
+        <button type="button" class="btn chief-attach" id="chiefAttach" title="파일 올리기 — 지시창에 끌어다 놓아도 됩니다" aria-label="파일 올리기">📎</button>
+        <input type="file" id="chiefFiles" multiple hidden accept=".docx,.doc,.xlsx,.xls,.csv,.pptx,.ppt,.pdf,.txt,.md,.hwp,.hwpx,.png,.jpg,.jpeg,.gif,.webp">
+        <select id="chiefEngine" class="model-select" aria-label="비서실장 제공자"><option value="codex">Codex</option><option value="claude">Claude</option></select>
+        <select id="chiefModel" class="model-select" aria-label="비서실장 실행 모델"><option value="gpt-6.1-sol">gpt-6.1-sol</option></select>
+        <select id="chiefEffort" class="model-select" aria-label="비서실장 effort"><option value="high">high</option></select>
+        <button type="submit" class="btn btn-primary" id="chiefSubmit">지시하기</button>
+      </form>
+      <ul id="chiefFileList" class="chief-files" aria-label="지시와 함께 올릴 파일" hidden></ul>
+      <span id="chiefPolicy" class="help">계획·실무는 Claude, 최종 검토는 선택한 AI로 진행합니다. Claude를 사용할 수 없으면 Codex로 계획합니다.</span>
+      <span id="chiefSettingsStatus" class="help" role="status" aria-live="polite"></span>
+      <span id="chiefSendStatus" class="chief-send-status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="command-actions">
+      <span id="modeBadge" class="tag" aria-label="사용 가능한 AI 도구"></span>
+      <div class="view-tabs" role="tablist" aria-label="화면 보기">
+        <button type="button" role="tab" id="tabInbox" aria-controls="work" aria-selected="false" data-view="inbox">업무함</button>
+        <button type="button" role="tab" id="tabControl" aria-controls="viewControl" aria-selected="true" data-view="control">관제</button>
+        <button type="button" role="tab" id="tabOffice" aria-controls="viewOffice" aria-selected="false" data-view="office">사무실</button>
+        <button type="button" role="tab" id="tabOrg" aria-controls="viewOrg" aria-selected="false" data-view="org">조직</button>
+        <button type="button" role="tab" id="tabOutputs" aria-controls="viewOutputs" aria-selected="false" data-view="outputs">산출물</button>
+      </div>
+      <button type="button" class="btn" id="schedulesBtn">예약</button>
+      <button type="button" class="btn" id="addDeptBtn">+ 부서 추가</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="col col-left win" aria-labelledby="orgTitle">
+        <div class="win-bar"><h2 id="orgTitle">조직도</h2><span class="win-ctl" aria-hidden="true"></span></div>
+        <div class="win-body org" id="orgTree"></div>
+      </aside>
+
+      <main class="col col-main" id="main" tabindex="-1">
+        <section class="view" id="viewOnboarding" hidden aria-labelledby="onbTitle"></section>
+
+        <section class="view win" id="viewControl" role="tabpanel" aria-labelledby="tabControl">
+          <div class="win-bar">
+            <h2>ORGANIZATION COMMAND</h2>
+            <span class="win-sub" id="controlSub"></span>
+            <span class="win-ctl" aria-hidden="true"></span>
+          </div>
+          <div class="win-body">
+            <div class="attn-strip" id="attnStrip" aria-label="사용자 확인이 필요한 항목"></div>
+            <div class="dept-grid" id="deptGrid"></div>
+          </div>
+        </section>
+
+        <section class="view win" id="viewOffice" role="tabpanel" aria-labelledby="tabOffice" hidden>
+          <div class="win-bar">
+            <h2>LIVE OFFICE</h2>
+            <span class="win-sub">드래그 이동 · 휠 확대/축소 · 직원 클릭 시 프로필</span>
+            <span class="win-ctl" aria-hidden="true"></span>
+          </div>
+          <div class="office-stage">
+            <canvas id="officeCanvas" role="img" aria-label="픽셀 사무실 화면. 직원 목록은 왼쪽 조직도에서도 열 수 있습니다."></canvas>
+            <div class="office-tools" role="toolbar" aria-label="사무실 화면 조작">
+              <button type="button" class="btn btn-sm" id="zoomIn" aria-label="확대">＋</button>
+              <button type="button" class="btn btn-sm" id="zoomOut" aria-label="축소">－</button>
+              <button type="button" class="btn btn-sm" id="zoomFit">전체 보기</button>
+              <button type="button" class="btn btn-sm" id="patrolBtn" aria-pressed="false">자동 순찰</button>
+            </div>
+            <p class="office-caption" id="officeCaption" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section class="view win" id="viewOrg" role="tabpanel" aria-labelledby="tabOrg" hidden>
+          <div class="win-bar">
+            <h2>ORGANIZATION</h2>
+            <span class="win-sub">부서·직원 관리 · 역량과 협조 관계</span>
+            <span class="win-ctl" aria-hidden="true"></span>
+          </div>
+          <div class="win-body org-view" id="orgView"></div>
+        </section>
+
+        <section class="view win" id="viewOutputs" role="tabpanel" aria-labelledby="tabOutputs" hidden>
+          <div class="win-bar">
+            <h2>OUTPUTS</h2>
+            <span class="win-sub" id="outSub">업무별 산출물</span>
+            <span class="win-ctl" aria-hidden="true"></span>
+          </div>
+          <div class="win-body">
+            <form class="out-filters" id="outFilters" role="search" aria-label="산출물 검색·필터" autocomplete="off">
+              <label>보기
+                <select id="outScope"><option value="final">최종산출물</option><option value="all">전체 업무 자료</option></select>
+              </label>
+              <label class="of-q">검색
+                <input type="search" id="outQ" placeholder="업무 제목·id">
+              </label>
+              <label>날짜
+                <select id="outDate"><option value="">전체</option></select>
+              </label>
+              <label>부서
+                <select id="outDept"><option value="">전체</option></select>
+              </label>
+              <label>상태
+                <select id="outStatus">
+                  <option value="">전체</option><option value="active">진행</option><option value="review">사용자 확인</option>
+                  <option value="done">완료</option><option value="blocked">막힘</option>
+                </select>
+              </label>
+            </form>
+            <div class="out-layout" id="outLayout">
+              <ul class="out-list" id="outList" aria-label="업무 목록"></ul>
+              <section class="out-detail" id="outDetail" aria-live="polite" tabindex="-1"></section>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="col col-right" aria-label="실시간 정보">
+        <section class="win panel-feed" aria-labelledby="feedTitle">
+          <div class="win-bar"><h2 id="feedTitle">실시간 피드</h2><span class="win-sub" id="feedCount"></span>
+            <button type="button" class="btn btn-sm feed-toggle" id="feedDetailBtn" aria-pressed="false" title="도구 호출 이벤트(명령은 가린 요약)를 봅니다">상세 보기</button>
+            <span class="win-ctl" aria-hidden="true"></span></div>
+          <ol class="win-body feed" id="feed" aria-live="off"></ol>
+        </section>
+        <section class="win panel-tasks" aria-labelledby="tasksTitle">
+          <div class="win-bar"><h2 id="tasksTitle">업무 · 실행</h2><button type="button" class="btn btn-sm" id="clearHistoryBtn">내역 초기화</button><span class="win-ctl" aria-hidden="true"></span></div>
+          <div class="win-body tasks" id="tasks"></div>
+        </section>
+      </aside>
+
+      <aside class="drawer win" id="drawer" hidden aria-labelledby="drawerTitle">
+        <div class="win-bar">
+          <h2 id="drawerTitle">상세</h2>
+          <button type="button" class="icon-btn" id="drawerClose" aria-label="상세 패널 닫기">✕</button>
+        </div>
+        <div class="win-body drawer-body" id="drawerBody"></div>
+      </aside>
+    </div>
+  </div>
+
+    </div>
+  </div>
+
+  <!-- 부서 생성·수정 -->
+  <dialog id="deptDialog" class="modal win" aria-labelledby="deptDialogTitle">
+    <form method="dialog" id="deptForm" class="modal-form" novalidate>
+      <div class="win-bar"><h2 id="deptDialogTitle">부서 만들기</h2><span class="win-ctl" aria-hidden="true"></span></div>
+      <div class="win-body form-grid">
+        <label class="span-2" id="deptPresetRow">프리셋에서 시작
+          <select name="preset" id="deptPreset"><option value="">직접 입력</option></select>
+        </label>
+        <label><span class="lbl">부서 이름 <span class="req" aria-hidden="true">*</span></span>
+          <input name="name" required maxlength="40" placeholder="예: 리서치부">
+        </label>
+        <label>영문 표기
+          <input name="en" maxlength="40" placeholder="예: RESEARCH">
+        </label>
+        <label>부서 id
+          <input name="id" maxlength="48" pattern="[a-z][a-z0-9-]{1,47}" placeholder="비우면 자동 생성" aria-describedby="deptIdHelp">
+          <small id="deptIdHelp" class="help">영문 소문자·숫자·하이픈. 생성 후 변경할 수 없어요.</small>
+        </label>
+        <fieldset class="color-field">
+          <legend>부서 색</legend>
+          <div class="swatches" id="deptSwatches"></div>
+          <input type="color" name="color" value="#38bdf8" aria-label="부서 색 직접 선택">
+        </fieldset>
+        <label class="span-2">설명
+          <textarea name="summary" rows="2" maxlength="300" placeholder="이 부서가 맡는 일"></textarea>
+        </label>
+        <label class="span-2"><span class="lbl">부서 공통 지침 <small class="help-inline">이 부서 모든 직원의 지침 파일에 들어갑니다(최대 4000자)</small></span>
+          <textarea name="instructions" rows="4" maxlength="4000" placeholder="예: 모든 수치에 출처와 기준일을 단다."></textarea>
+        </label>
+        <label class="span-2"><span class="lbl">역량 <small class="help-inline">쉼표로 구분 — 비서실장이 분담을 정할 때 씁니다. 예: 자료조사, HTML·웹 문서, 엑셀</small></span>
+          <input name="capabilities" maxlength="600" placeholder="자료조사, 보고서 작성">
+        </label>
+        <fieldset class="span-2" id="handoffField">
+          <legend>결과를 주로 넘기는 부서 <small class="help-inline">협조 순서의 기본값</small></legend>
+          <div class="tool-checks" id="handoffChecks"></div>
+          <label>전달 방식<select name="handoffPolicy"><option value="suggested">권장 · 업무에 맞춰 조정</option><option value="required">필수 · 선택한 부서를 반드시 거침</option></select></label>
+        </fieldset>
+        <fieldset>
+          <legend>엔진</legend>
+          <label class="inline"><input type="radio" name="engine" value="claude" checked> Claude (실행)</label>
+          <label class="inline"><input type="radio" name="engine" value="codex"> Codex (실행 / 검토)</label>
+          <label class="inline"><input type="radio" name="engine" value="aside"> Aside (브라우저 업무)</label>
+        </fieldset>
+        <div class="codex-fields span-2" id="codexFields" hidden>
+          <label>Codex 모델
+            <select name="codexModel"><option value="">기본(gpt-6.1-sol)</option></select>
+          </label>
+          <label>추론 강도
+            <select name="codexEffort">
+              <option value="">기본(max)</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option><option>ultra</option>
+            </select>
+          </label>
+          <label>Codex 역할<select name="codexRole"><option value="exec">실행 · 산출물 작성</option><option value="review">검토 · 읽기 전용</option></select></label>
+        </div>
+        <label id="deptModelRow">기본 모델
+          <select name="model">
+            <option value="sonnet">sonnet</option>
+            <option value="opus">opus</option>
+            <option value="haiku">haiku</option>
+            <option value="inherit">inherit (메인 세션과 동일)</option>
+          </select>
+        </label>
+        <fieldset class="span-2" id="deptToolsField">
+          <legend>허용 도구</legend>
+          <label class="inline"><input type="checkbox" name="toolsAll" id="toolsAll"> 제한 없음(모든 도구)</label>
+          <div class="tool-checks" id="toolChecks"></div>
+        </fieldset>
+        <label class="span-2" id="deptPermissionRow">권한 모드
+          <select name="permission" id="deptPermission">
+            <option value="acceptEdits">acceptEdits — 파일 편집 자동 승인 (기본)</option>
+            <option value="default">default — 매번 확인</option>
+            <option value="bypassPermissions">bypassPermissions — 모든 확인 생략</option>
+          </select>
+        </label>
+        <p class="warn span-2" id="bypassWarn" hidden role="alert">
+          ⚠ bypassPermissions는 이 부서 직원이 확인 없이 명령 실행·파일 삭제까지 할 수 있게 합니다. 신뢰할 수 있는 작업에만 쓰세요.
+        </p>
+        <p class="form-error span-2" id="deptError" role="alert" hidden></p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close>취소</button>
+        <button type="submit" class="btn btn-primary" id="deptSubmit" value="default">만들기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 직원 추가·수정 -->
+  <dialog id="agentDialog" class="modal win" aria-labelledby="agentDialogTitle">
+    <form method="dialog" id="agentForm" class="modal-form" novalidate>
+      <div class="win-bar"><h2 id="agentDialogTitle">직원 추가</h2><span class="win-ctl" aria-hidden="true"></span></div>
+      <div class="win-body form-grid">
+        <label>소속 부서
+          <select name="department" id="agentDept"></select>
+        </label>
+        <label>직무 프리셋
+          <select name="role" id="agentRole"><option value="">직접 입력</option></select>
+        </label>
+        <label><span class="lbl">이름 <span class="req" aria-hidden="true">*</span></span>
+          <input name="name" required maxlength="40" placeholder="예: 김대리">
+        </label>
+        <label>직급
+          <select name="rank">
+            <option>사원</option><option>주임</option><option selected>대리</option><option>과장</option>
+            <option>차장</option><option>부장</option><option>팀장</option>
+          </select>
+        </label>
+        <label class="span-2">담당 업무
+          <input name="specialty" maxlength="120" placeholder="예: 시장 규모·성장률·세그먼트 추정">
+        </label>
+        <label class="span-2"><span class="lbl">호출 설명 <small class="help-inline">비서실장이 이 직원을 언제 부를지 판단하는 문장</small></span>
+          <input name="description" maxlength="300" placeholder="예: 시장 규모를 출처와 함께 조사할 때 사용">
+        </label>
+        <label class="span-2">상세 지침
+          <textarea name="instructions" rows="5" maxlength="4000" placeholder="역할별 핵심 지침 2~6문장"></textarea>
+        </label>
+        <label class="span-2"><span class="lbl">혼잣말 <small class="help-inline">대기 중 말풍선, 줄마다 하나</small></span>
+          <textarea name="thoughts" rows="2" maxlength="300" placeholder="자료 더 찾아볼까…"></textarea>
+        </label>
+        <label id="agentModelRow">모델
+          <select name="model">
+            <option value="">기본(팀장 opus · 그 외 부서값)</option>
+            <option value="sonnet">sonnet</option>
+            <option value="opus">opus</option>
+            <option value="haiku">haiku</option>
+            <option value="inherit">inherit</option>
+          </select>
+        </label>
+        <label id="agentEngineRow"><span class="lbl">엔진 <small class="help-inline">브라우저 업무는 Aside 권장</small></span>
+          <select name="engine">
+            <option value="">부서 설정 따름</option>
+            <option value="aside">Aside (브라우저 업무 권장)</option>
+          </select>
+        </label>
+        <div id="agentCodexFields" class="span-2 form-grid" hidden>
+          <label>Codex 모델<select name="codexModel"><option value="">부서 기본</option></select></label>
+          <label>effort<select name="codexEffort"><option value="">부서 기본</option></select></label>
+        </div>
+        <label>직원 id
+          <input name="id" maxlength="48" pattern="[a-z][a-z0-9-]{1,47}" aria-describedby="agentIdHelp">
+          <small id="agentIdHelp" class="help">자동 생성됨. 수정 가능(영문 소문자·숫자·하이픈)</small>
+        </label>
+        <div class="span-2 checks-row">
+          <label class="inline"><input type="checkbox" name="lead"> 팀장 (부서 산출물 취합·검토)</label>
+          <label class="inline"><input type="checkbox" name="active" checked> 근무중</label>
+        </div>
+        <p class="warn span-2" id="leadWarn" hidden></p>
+        <p class="form-error span-2" id="agentError" role="alert" hidden></p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close>취소</button>
+        <button type="submit" class="btn btn-primary" id="agentSubmit" value="default">추가</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 프리셋 인원 일괄 추가 -->
+  <dialog id="bulkDialog" class="modal win" aria-labelledby="bulkTitle">
+    <form method="dialog" id="bulkForm" class="modal-form">
+      <div class="win-bar"><h2 id="bulkTitle">프리셋 인원 일괄 추가</h2><span class="win-ctl" aria-hidden="true"></span></div>
+      <div class="win-body">
+        <label>직무 프리셋 묶음
+          <select id="bulkPreset"></select>
+        </label>
+        <p class="help">체크한 직무마다 직원 한 명씩 만듭니다. 이름은 성+직급으로 자동 제안되며 나중에 수정할 수 있어요.</p>
+        <div class="bulk-list" id="bulkList"></div>
+        <p class="form-error" id="bulkError" role="alert" hidden></p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close>취소</button>
+        <button type="submit" class="btn btn-primary" id="bulkSubmit" value="default">추가</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="connectionsDialog" class="modal modal-wide win" aria-labelledby="connectionsTitle">
+    <div class="modal-form">
+      <div class="win-bar"><h2 id="connectionsTitle">외부 계정 연결</h2><span class="win-ctl" aria-hidden="true"></span></div>
+      <div class="win-body">
+        <p>처음 한 번은 '로그인 창 열기'에서 직접 로그인해 주세요. 로그인을 마치면 창이 자동으로 닫히고, 그 로그인 상태를 다음 업무와 앱 재시작에도 AI가 재사용합니다(창을 직접 닫지 마세요). 같은 네이버 계정은 블로그·카페에서 함께 사용합니다.</p>
+        <p class="help">로그인 창에서 직접 인증하거나 자동 로그인 정보를 선택해서 저장할 수 있습니다. 여러 사이트는 작업 공간의 <code>보관함/계정.env</code>에 사이트 주소·아이디·비밀번호를 적으면 여기에 자동으로 나타납니다(서버만 읽고 AI에게는 전달하지 않습니다). 추가 인증·재연결이 필요하면 알려드립니다.</p>
+        <div id="connectionList" class="connection-list" aria-live="polite"></div>
+        <form id="connectionForm" class="form-grid" autocomplete="off">
+          <label>연결할 서비스<select name="provider" id="connectionProvider"><option value="naverworks">네이버웍스 메일</option><option value="naver">네이버 블로그·카페</option><option value="kakao">다음·카카오 블로그·카페</option><option value="web">일반 웹사이트(직접 입력)</option></select></label>
+          <label>계정 구분 이름<input name="label" maxlength="80" placeholder="예: 회사 메일, 홍보용 네이버"></label>
+          <label class="span-2" id="connectionStartRow" hidden>시작 주소(로그인 화면)<input name="startUrl" id="connectionStartUrl" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="2000" placeholder="예: https://erp.example.com/login" disabled></label>
+          <label class="span-2" id="connectionHostsRow" hidden>함께 허용할 도메인(선택)<input name="hosts" id="connectionHosts" maxlength="600" placeholder="예: partners.example.com, cdn.example.com" disabled></label>
+          <p class="help span-2" id="connectionSiteHelp" hidden>직원 브라우저는 시작 주소의 도메인과 여기에 적은 도메인(하위 도메인 포함) 안에서만 움직입니다. 주소는 https만 받고, 이 컴퓨터에서 띄운 검증 서버는 http://localhost도 됩니다.</p>
+          <label class="inline span-2"><input type="checkbox" name="remember" id="connectionRemember">자동 로그인 정보도 이 컴퓨터에 저장</label>
+          <label>로그인 아이디<input name="username" id="connectionUsername" autocomplete="off" maxlength="320" disabled></label>
+          <label>비밀번호<input name="password" id="connectionPassword" type="password" autocomplete="new-password" maxlength="1024" disabled></label>
+          <p class="help span-2">저장한 비밀번호와 로그인 쿠키는 AI에게 전달하지 않습니다. 계정 연결을 해제하면 저장된 로그인 정보도 삭제합니다.</p>
+          <button type="submit" class="btn btn-primary" id="connectionSubmit">계정 추가·로그인 창 열기</button>
+          <button type="button" class="btn" id="connectionCancelEdit" hidden>변경 취소</button>
+        </form>
+        <p id="connectionError" class="form-error" role="alert" hidden></p>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn" id="connectionsClose">닫기</button></div>
+    </div>
+  </dialog>
+
+  <!-- 회사 설정 -->
+  <dialog id="companyDialog" class="modal win" aria-labelledby="companyTitle">
+    <form method="dialog" id="companyForm" class="modal-form">
+      <div class="win-bar"><h2 id="companyTitle">회사 설정</h2><span class="win-ctl" aria-hidden="true"></span></div>
+      <div class="win-body">
+        <section class="org-backup" aria-labelledby="companySchedulesTitle">
+          <h3 class="lbl" id="companySchedulesTitle">업무 예약</h3>
+          <p class="help">한 번, 정한 횟수, 매일 반복으로 업무를 예약하고 수정·일시중지할 수 있습니다. 예약 화면에서 저장한 내용은 바로 적용됩니다.</p>
+          <button type="button" class="btn" id="companySchedulesBtn">예약 설정</button>
+        </section>
+        <label for="companyRules"><span class="lbl">회사 공통 규칙 <small class="help-inline">모든 직원 지침 파일의 공통 머리말 다음에 들어갑니다(최대 8000자). 비우면 생략</small></span></label>
+        <textarea id="companyRules" rows="12" maxlength="8000" placeholder="예: 보고서는 한국어 존댓말로 쓴다. 금액은 원 단위로 쓴다."></textarea>
+        <p class="help" id="companyCount"></p>
+        <section class="org-backup" aria-labelledby="finalOutputTitle">
+          <h3 class="lbl" id="finalOutputTitle">최종산출물 저장 위치</h3>
+          <label for="finalOutputParent">저장할 상위 폴더</label>
+          <input id="finalOutputParent" type="text" maxlength="2000" placeholder="비우면 현재 작업 공간 · 예: /Users/사용자/Documents/AI업무">
+          <p class="help">비서실장 보고와 최종 전달 파일을 ‘최종산출물/날짜/업무명’으로 모읍니다. 변경 후 전달하는 결과부터 적용하며, 기존 파일은 옮기거나 지우지 않습니다.</p>
+          <p class="workspace-path"><code id="finalOutputPath">불러오는 중…</code></p>
+        </section>
+        <section class="org-backup" aria-labelledby="budgetTitle">
+          <h3 class="lbl" id="budgetTitle">업무 예산</h3>
+          <p class="help">업무 하나가 쓸 수 있는 AI 호출 수와 작업 시간입니다. 80%를 쓰면 계속할지 묻고, "계속"이면 같은 만큼 늘립니다. 예약·상시 감시 업무는 확인 주기 하나마다 따로 세며, 예산을 다 쓰면 그 주기만 멈춥니다. 답장을 기다리는 시간은 세지 않습니다. 글·댓글 간격은 같은 업무에서 여러 건을 올릴 때의 대기 시간이며, 너무 빠른 연속 게시는 계정 보호 조치를 부를 수 있습니다(기본 30초).</p>
+          <div class="budget-fields">
+            <label for="budgetCalls">AI 호출 수 <input id="budgetCalls" type="number" min="5" max="500" step="1" inputmode="numeric"></label>
+            <label for="budgetMinutes">작업 시간(분) <input id="budgetMinutes" type="number" min="5" max="1440" step="1" inputmode="numeric"></label>
+            <label for="postGapSeconds">글·댓글 간격(초) <input id="postGapSeconds" type="number" min="0" max="3600" step="1" inputmode="numeric"></label>
+          </div>
+        </section>
+        <section class="org-backup" aria-labelledby="workspaceTitle">
+          <h3 class="lbl" id="workspaceTitle">작업 공간</h3>
+          <p class="help">회사 데이터(조직 정본·산출물·실행 기록)와 AI 직원의 실행 위치입니다. AI 직원은 이 폴더 안에서만 일하고 대시보드 프로그램 폴더는 고치지 못합니다.</p>
+          <p class="workspace-path"><code id="workspacePath">불러오는 중…</code> <small class="help-inline" id="workspaceSource"></small></p>
+          <div class="backup-actions">
+            <button type="button" class="btn btn-sm" id="workspaceOpenBtn">폴더 열기</button>
+          </div>
+        </section>
+        <section class="org-backup" aria-labelledby="orgBackupTitle">
+          <h3 class="lbl" id="orgBackupTitle">백업 · 이전</h3>
+          <p class="help">부서·직원·회사 공통 규칙을 JSON 파일 하나로 내려받거나, 내려받아 둔 파일로 현재 회사 구성을 덮어씁니다. 다른 컴퓨터로 옮길 때도 씁니다.</p>
+          <div class="backup-actions">
+            <button type="button" class="btn btn-sm" id="orgExportBtn">회사 구성 내보내기</button>
+            <button type="button" class="btn btn-sm" id="orgImportBtn">가져오기…</button>
+            <input type="file" id="orgImportFile" accept="application/json,.json" hidden>
+          </div>
+        </section>
+        <p class="form-error" id="companyError" role="alert" hidden></p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close>취소</button>
+        <button type="submit" class="btn btn-primary" id="companySubmit" value="default">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 확인 -->
+  <dialog id="confirmDialog" class="modal modal-sm win" aria-labelledby="confirmTitle">
+    <form method="dialog" class="modal-form">
+      <div class="win-bar"><h2 id="confirmTitle">확인</h2><span class="win-ctl" aria-hidden="true"></span></div>
+      <div class="win-body"><p id="confirmText"></p></div>
+      <div class="modal-actions">
+        <button type="submit" class="btn" value="cancel">취소</button>
+        <button type="submit" class="btn btn-danger" value="ok" id="confirmOk">확인</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="schedulesDialog" class="modal modal-wide win" aria-labelledby="schedulesTitle">
+    <div class="modal-form">
+      <div class="win-bar"><h2 id="schedulesTitle">업무 예약</h2><span class="win-ctl" aria-hidden="true"></span></div>
+      <div class="win-body schedule-body">
+        <p class="help">한국 시각에 업무를 시작하고, 검색·작성·검토를 마친 뒤 게시합니다. PC와 ai-office가 켜져 있어야 합니다. 놓친 예약은 몰아서 실행하지 않고, 횟수를 정한 예약은 놓친 날도 한 회로 셉니다.</p>
+        <section aria-labelledby="scheduleListTitle"><h3 class="sub-title" id="scheduleListTitle">등록된 예약</h3><ul id="scheduleList" class="schedule-list"></ul></section>
+        <form id="scheduleForm" class="schedule-form">
+          <h3 class="sub-title" id="scheduleFormTitle">예약 추가</h3>
+          <input type="hidden" id="scheduleId">
+          <div class="schedule-when">
+            <div><label for="scheduleTime">시작 시각 <span class="help-inline">한국 시간</span></label>
+            <input type="time" id="scheduleTime" value="11:00" required></div>
+            <div><label for="scheduleDate">시작 날짜 <span class="help-inline">비우면 다음 그 시각</span></label>
+            <input type="date" id="scheduleDate"></div>
+            <div><label for="scheduleTimes">횟수 <span class="help-inline">1이면 한 번, 비우면 매일 계속</span></label>
+            <input type="number" id="scheduleTimes" min="1" max="365" step="1" inputmode="numeric" placeholder="매일 계속"></div>
+            <div><span class="field-label">요일 <span class="help-inline">고르면 매주 그 요일, 비우면 매일</span></span>
+            <div id="scheduleWeekdays" class="schedule-weekdays" role="group" aria-label="반복 요일">
+              <label><input type="checkbox" value="1">월</label><label><input type="checkbox" value="2">화</label><label><input type="checkbox" value="3">수</label><label><input type="checkbox" value="4">목</label><label><input type="checkbox" value="5">금</label><label><input type="checkbox" value="6">토</label><label><input type="checkbox" value="0">일</label>
+            </div></div>
+            <div><label for="scheduleMonthDay">매달 <span class="help-inline">날짜를 적으면 매달 그날만</span></label>
+            <input type="number" id="scheduleMonthDay" min="1" max="31" step="1" inputmode="numeric" placeholder="예: 15"></div>
+          </div>
+          <label for="schedulePrompt">업무 지시</label>
+          <textarea id="schedulePrompt" rows="4" maxlength="4000" required placeholder="예: 연결한 계정으로 지정 카페 게시판에 여행 주제의 유튜브 숏츠를 찾아 하루 2~3개씩 소개 글을 게시해 줘. 게시판 주소와 원하는 글 형식도 적어 주세요."></textarea>
+          <p class="help">계정은 ‘계정 연결’에서 로그인해 주세요. 게시한 영상은 ID로 기록해 재사용을 막고, 새 영상이 부족하면 실제 게시 수와 사유를 보고합니다. 영상 기록과 예약은 내역 초기화 후에도 유지됩니다.</p>
+          <p id="scheduleError" class="form-error" role="alert" hidden></p>
+          <div class="schedule-form-actions"><button type="button" class="btn" id="scheduleCancelEdit" hidden>수정 취소</button><button type="submit" class="btn btn-primary" id="scheduleSave">예약하기</button></div>
+        </form>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn" data-close>닫기</button></div>
+    </div>
+  </dialog>
+
+  <!-- 검토가 끝난 업무의 완료 결과 -->
+  <dialog id="completionDialog" class="modal modal-wide win" aria-labelledby="completionTitle">
+    <form method="dialog" class="modal-form">
+      <div class="win-bar"><h2 id="completionTitle">업무 완료</h2><span class="win-ctl" aria-hidden="true"></span></div>
+      <div class="win-body completion-body">
+        <p class="help" id="completionSub">비서실장의 최종 검토를 마쳤습니다.</p>
+        <div class="completion-grid">
+          <section aria-labelledby="apvReportTitle">
+            <h3 class="sub-title" id="apvReportTitle">완료한 작업</h3>
+            <div class="doc-box" id="completionReport"></div>
+          </section>
+          <section aria-labelledby="apvFilesTitle">
+            <h3 class="sub-title" id="apvFilesTitle">최종 산출물</h3>
+            <ul class="file-list" id="completionFiles"></ul>
+            <div class="file-preview" id="completionPreview"></div>
+          </section>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="completionFolder">최종 폴더 열기</button>
+        <button type="button" class="btn" data-close>닫기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 역량 공백 -->
+  <dialog id="gapDialog" class="modal modal-sm win" aria-labelledby="gapTitle">
+    <form method="dialog" class="modal-form">
+      <div class="win-bar"><h2 id="gapTitle">역량 공백</h2><span class="win-ctl" aria-hidden="true"></span></div>
+      <div class="win-body">
+        <p id="gapText"></p>
+        <p class="help">필요한 역량을 가진 근무중 부서가 없어 이 단계는 진행하지 못했습니다. 비서실장은 대신하지 않고 보고서에 공백을 적습니다.</p>
+      </div>
+      <div class="modal-actions">
+        <button type="submit" class="btn" value="close">닫기</button>
+        <button type="button" class="btn btn-primary" id="gapGoOrg">조직 탭으로</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 대화 보기·이어서 답하기 -->
+  <dialog id="threadDialog" class="modal modal-wide win" aria-labelledby="threadTitle">
+    <form method="dialog" id="threadForm" class="modal-form thread-form">
+      <div class="win-bar"><h2 id="threadTitle">대화</h2><span class="win-sub" id="threadSub"></span><span class="win-ctl" aria-hidden="true"></span></div>
+      <div class="win-body thread-body"><ol class="thread" id="threadList" aria-live="polite"></ol></div>
+      <div class="thread-compose">
+        <label for="threadPrompt" class="thread-label">답장 <span class="help-inline">답변 내용 또는 '기본값으로 진행'</span></label>
+        <textarea id="threadPrompt" rows="3" maxlength="20000" placeholder="질문에 대한 답을 적어 주세요. 예: 1번 전부, 2번 국내, B로 진행"></textarea>
+        <p class="help" id="threadHint" hidden></p>
+        <p class="form-error" id="threadError" role="alert" hidden></p>
+        <div class="thread-row">
+          <label class="run-model" id="threadModelRow">모델
+            <select id="threadModel">
+              <option value="">이전과 같게</option><option value="haiku">haiku</option><option value="sonnet">sonnet</option><option value="opus">opus</option>
+            </select>
+          </label>
+          <label class="run-model">effort<select id="threadEffort"><option value="">이전과 같게</option></select></label>
+          <span class="thread-status" id="threadStatus" role="status"></span>
+          <button type="button" class="btn" id="threadClose" hidden>업무 끝내기</button>
+          <button type="button" class="btn" data-close>닫기</button>
+          <button type="submit" class="btn btn-primary" id="threadSend" value="default">보내기</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 실행 로그 -->
+  <dialog id="logDialog" class="modal modal-wide win" aria-labelledby="logTitle">
+    <form method="dialog" class="modal-form">
+      <div class="win-bar"><h2 id="logTitle">실행 결과</h2><span class="win-ctl" aria-hidden="true"></span></div>
+      <div class="win-body"><pre class="log" id="logText" tabindex="0"></pre></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="logToggle" aria-pressed="false">원문 보기</button>
+        <button type="submit" class="btn" value="close">닫기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

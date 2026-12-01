@@ -1,0 +1,2394 @@
+{
+  "version": 1,
+  "recipes": {
+    "version": 1,
+    "recipes": [
+      {
+        "id": "care-mail-prepare",
+        "when": "상담사관리부의 월간 상담사 활동 리포트(분석) 메일을 준비만 하라는 지시. 발송·보내라는 말이 없어야 한다. 인원이나 예명을 정한 경우도 해당한다. 예: \"상담사 메일 준비해줘\", \"이번 달 상담사 메일 3명만 시험으로 준비해줘\"",
+        "preflight": [
+          {
+            "tool": "보관함/상담사관리/도구/erp-collect.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "상담사 활동 리포트 메일 준비",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "id": "s1",
+              "title": "상담사 메일 자료 수집",
+              "dept": "care",
+              "agent": "care-2",
+              "output": "outputs/{{task}}/care/care-2-상담사메일-자료.json",
+              "done": "대표 지시: \"{{request}}\". Bash로 node 보관함/상담사관리/도구/erp-collect.cjs --out outputs/{{task}}/care/care-2-상담사메일-자료.json 를 한 번 실행한다(Bash timeout 300000). 대표 지시에 인원이 있으면 --limit <수>, 예명이 있으면 --names 예명,예명 을 붙이고, 없으면 전원이다. 도구가 쓴 JSON을 고치지 않는다. 보고에는 도구 출력 줄(대상 수, 메일 주소 없음, 기간, 걸린 시간)을 그대로 옮긴다. \"ERP 로그인이 필요합니다\"나 \"ERP 주소가 없습니다\"가 나오면 그 문장을 그대로 보고하고 멈추며, 다시 실행하거나 다른 방법으로 조회하지 않는다. Bash 실행이 권한 문제로 거부되면 거부 문장을 그대로 보고하고 멈춘다. 보고에서 상담사는 예명으로만 쓴다."
+            },
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "s1"
+              ],
+              "inputs": [
+                "s1"
+              ],
+              "id": "s2",
+              "title": "상담사 활동 리포트 메일 문안",
+              "dept": "care",
+              "agent": "care-3",
+              "output": "outputs/{{task}}/care/care-3-상담사메일-문안.json",
+              "done": "수집 파일의 대상 전원 문안을 JSON 파일 하나에 {\"messages\":[{\"recipients\":[\"메일 주소\"],\"subject\":\"제목\",\"body\":\"본문\"}],\"skipped\":[\"보내지 않는 대상과 사유\"]} 형식으로 쓴다. 대상 전원이 messages 또는 skipped에 정확히 한 번씩 있어야 한다. 한 상담사에 한 통이며 recipients는 수집 파일의 \"메일주소\"만 쓰고, 주소가 없으면 skipped에 예명과 사유를 적는다. 부서 지침 [상담사 분석 메일 작성 기준] 1)~13)을 그대로 따른다(값의 뜻은 수집 파일의 \"설명\"). 인사는 2줄, 단골 구획에는 단골·위험·주의 고객 수를 빠짐없이 적고, 지난달 비교는 \"같은기간비교\" 값과 \"기준\"의 기간만 쓴다. 발송하지 않는다. 보고에는 대상 수·문안 수·보내지 않는 대상과 사유를 적고 마지막에 \"미리보기를 확인한 뒤 '준비한 상담사 메일 보내줘'라고 하면 발송합니다. 뺄 분이 있으면 함께 말씀해 주세요.\"를 적는다."
+            },
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "s2"
+              ],
+              "inputs": [
+                "s1",
+                "s2"
+              ],
+              "id": "s3",
+              "title": "상담사 메일 문안 검수",
+              "dept": "quality",
+              "agent": "quality-2",
+              "output": "outputs/{{task}}/quality/quality-2-상담사메일-검수.md",
+              "done": "수집 파일의 대상 전원이 문안 JSON의 messages 또는 skipped에 한 번씩 있는지 세어 \"대상 n · 문안 n · 제외 n\"으로 적는다. 통마다 받는 주소·예명·\"한눈에 보기\" 수치와 지난달 같은 기간 비교 값·기간을 수집 파일과 대조하고, 금지 항목(고객 이름·닉네임·전화번호, 다른 상담사 정보, 단골 고객께 연락·안부 인사 권유, 후기가 없는데 답글 권유)을 점검해 FIX가 있는 통만 표로 쓴다. 문체·줄 수·표현 취향은 FIX로 하지 않고 \"참고\"로만 적는다. 원본 파일은 고치지 않고 상담사는 예명으로만 쓴다."
+            }
+          ],
+          "deliverables": [
+            "s2"
+          ],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "다 등급(품질검수 1회, 독립검증 없음, 반려 최대 1회). 수집 대상 전원이 messages 또는 skipped에 한 번씩 있고, 받는 주소·예명·수치가 수집 파일과 일치하며 금지 항목이 없는지, 발송 없이 초안으로 끝났는지 확인한다. 문체·줄 수·표현 취향은 반려하지 않고 확인 필요에 적는다."
+          }
+        }
+      },
+      {
+        "id": "care-mail-collect",
+        "when": "상담사 메일에 쓸 ERP 자료만 수집하라는 지시(문안 작성·발송 없음). 예: \"상담사 메일 자료만 수집해줘\"",
+        "preflight": [
+          {
+            "tool": "보관함/상담사관리/도구/erp-collect.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "상담사 메일 자료 수집",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "id": "s1",
+              "title": "상담사 메일 자료 수집",
+              "dept": "care",
+              "agent": "care-2",
+              "output": "outputs/{{task}}/care/care-2-상담사메일-자료.json",
+              "done": "대표 지시: \"{{request}}\". Bash로 node 보관함/상담사관리/도구/erp-collect.cjs --out outputs/{{task}}/care/care-2-상담사메일-자료.json 를 한 번 실행한다(Bash timeout 300000). 대표 지시에 인원이 있으면 --limit <수>, 예명이 있으면 --names 예명,예명 을 붙이고, 없으면 전원이다. 도구가 쓴 JSON을 고치지 않는다. 보고에는 도구 출력 줄(대상 수, 메일 주소 없음, 기간, 걸린 시간)을 그대로 옮긴다. \"ERP 로그인이 필요합니다\"나 \"ERP 주소가 없습니다\"가 나오면 그 문장을 그대로 보고하고 멈추며, 다시 실행하거나 다른 방법으로 조회하지 않는다. Bash 실행이 권한 문제로 거부되면 거부 문장을 그대로 보고하고 멈춘다. 보고에서 상담사는 예명으로만 쓴다."
+            }
+          ],
+          "deliverables": [
+            "s1"
+          ],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 도구 출력과 수집 JSON 파일이 있는지만 확인한다."
+          }
+        }
+      },
+      {
+        "id": "care-mail-send",
+        "when": "이미 준비해 둔 상담사 활동 리포트 메일을 보내라는 지시. 전원 발송, 일부 제외, 대표 본인에게 먼저 한 통 시험 발송(주소 포함) 모두 해당한다. 새로 조회·작성하라는 말이 없어야 한다. 예: \"준비한 상담사 메일 보내줘\", \"준비한 상담사 메일 중 한 통만 나한테 먼저 보내줘. 주소는 …\"",
+        "plan": {
+          "goal": "준비한 상담사 메일 발송",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [
+                "{{latest:outputs/**/care/care-3-상담사메일-문안.json}}"
+              ],
+              "id": "s1",
+              "title": "상담사 메일 발송 문안 확정",
+              "dept": "care",
+              "agent": "care-3",
+              "output": "outputs/{{task}}/care/care-3-상담사메일-발송문안.json",
+              "done": "대표 지시: \"{{request}}\". 입력 문안 JSON(가장 최근에 준비한 상담사 메일 문안)을 다시 쓰지 않고 그대로 옮겨 outputs/{{task}}/care/care-3-상담사메일-발송문안.json 에 같은 형식({\"messages\":[...],\"skipped\":[...]})으로 쓴다. 대표가 뺄 사람을 말했으면 그 사람만 messages에서 빼 skipped에 \"대표 지시로 제외\"로 적고, 고칠 점을 말했으면 그 부분만 고친다. 그 밖의 글자는 바꾸지 않는다. 대표가 본인에게 먼저 한 통 보내라고 하며 주소를 줬으면 messages는 첫 번째 통 하나만 두고 recipients에는 대표가 준 주소 하나만(철자 그대로) 넣으며 제목 앞에 \"[시험] \"을 붙이고, 나머지 상담사는 skipped에 \"시험 발송 대상 아님\"으로 적는다. 이때 상담사 메일 주소는 파일 어디에도 넣지 않는다. 시험 발송인데 주소가 없으면 주소를 묻는다. 보고에는 보낼 통 수, 제외한 사람과 사유를 적는다."
+            }
+          ],
+          "deliverables": [],
+          "publications": [
+            {
+              "id": "p1",
+              "action": "mail",
+              "service": "naverworks_mail",
+              "connection": "{{connection:naverworks}}",
+              "agent": "care-3",
+              "target": "https://mail.worksmobile.com/",
+              "recipients": [],
+              "subject": "상담사 활동 리포트",
+              "content": "s1",
+              "instructions": "",
+              "files": [],
+              "attachments": []
+            }
+          ],
+          "review": {
+            "by": "chief",
+            "criteria": "발송 문안이 준비한 문안과 같은지(대표가 말한 제외·수정·시험 발송만 반영), 시험 발송이면 받는 사람이 대표가 준 주소 하나뿐이고 상담사 주소가 없는지 확인한다. 문체는 반려하지 않는다."
+          }
+        }
+      },
+      {
+        "id": "kkoribyeol-posts-comments",
+        "when": "꼬리별 관측소 카페에 글(수다방 숏츠 소개·핫플레이스 장소 소개)과 댓글을 정한 개수만큼 올리라는 지시(글과 댓글 둘 다 있어야 한다). 예: \"꼬리별 관측소 글 10개 댓글 20개 작업 부탁해\", \"꼬리별 관측소에 글 1개 댓글 2개 올려줘\"",
+        "preflight": [
+          {
+            "tool": "보관함/꼬리별/도구/cafe-ledger.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "꼬리별 관측소 글·댓글 게시",
+          "deliverables": [],
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "id": "s1",
+              "title": "꼬리별 게시 장부와 댓글 대상",
+              "dept": "community",
+              "agent": "community-2",
+              "output": "outputs/{{task}}/community/community-2-ledger.json",
+              "done": "대표 지시: \"{{request}}\". Bash로 node 보관함/꼬리별/도구/cafe-ledger.cjs --out outputs/{{task}}/community/community-2-ledger.json --targets <대표가 말한 댓글 수> --style 아이스베어 를 한 번 실행한다(Bash timeout 300000). 도구가 쓴 JSON을 고치지 않는다. 보고에는 도구 출력 줄을 그대로 옮긴다. \"네이버 카페 로그인이 필요합니다\"가 나오면 그 문장을 그대로 보고하고 멈추며 다른 방법으로 조회하지 않는다. 화면을 직접 열어 조회하지 않는다."
+            },
+            {
+              "parallelGroup": "write",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "s1"
+              ],
+              "inputs": [
+                "s1",
+                "outputs/2026-11-05/run-mw2x04kf-6ec1da/community/community-2-style-and-targets.md"
+              ],
+              "id": "s2",
+              "title": "수다방 반려동물 숏츠 소개글",
+              "dept": "community",
+              "agent": "community-2",
+              "output": "outputs/{{task}}/community/community-2-shorts-posts.json",
+              "done": "개수는 대표 지시(\"{{request}}\")를 따른다. 글 수가 4개 이상이면 10개 중 3개 비율(반올림)로 핫플 글, 나머지는 숏츠 글로 나누고, 글 수가 3개 이하면 전부 숏츠 글이다. 공개 웹에서 반려동물 유튜브 숏츠 영상을 숏츠 글 수만큼 찾아 글을 쓰고, 채우면 바로 끝낸다. 형식은 {posts:[{subject,body,target,sourceTitle,sourceChannel,verification}],skipped:[]} JSON이고 target은 모두 https://cafe.naver.com/f-e/cafes/31520563/menus/44 이다. 영상 ID가 장부(s1)의 \"영상ID\"와 겹치지 않고 서로도 다르다(주소 형식이 달라도 같은 영상은 1건). 영상 페이지를 직접 열어 삭제·비공개가 아닌지와 제목·채널명을 확인하고 sourceTitle은 영상 제목 원문 그대로 쓴다. subject는 아이스베어 제목 말투로 짧게 쓰고 오타가 없게 쓴다(의도한 구어체 표기는 허용). 말투는 장부(s1)의 \"말투참고\"에서 \"자동게시\"가 false인 것(아이스베어가 직접 쓴 글·댓글)을 가장 먼저 따른다. 제목·문장 길이, 끝맺음(예: ~네용, ~네욬ㅋㅋ, ~아시나영?), 자주 쓰는 말을 닮게 쓰되 문장을 그대로 베끼지 않는다. \"자동게시\"가 true인 것은 말투 기준으로 삼지 않고 겹치는 표현을 피하는 데만 쓴다. 직접 쓴 수다방 글은 제목이 짧은 한마디 반응이므로 제목을 길게 설명하지 않는다. body는 유튜브 링크 한 줄만 쓴다(대표 결정 2026-11-25: 아이스베어가 직접 쓴 글처럼 본문은 링크만). 소개 문장·확인 메모·조회수를 body에 넣지 않는다. 영상에 대한 반응은 subject 한마디로만 쓴다. [제목 규칙] subject에 나오는 동물·행동·상황은 sourceTitle에 적힌 것만 쓴다. sourceTitle에 없는 장면·순서·결과를 덧붙이지 않는다(예: sourceTitle이 \"집사 손 끌어다 만져달라고 하는 고양이\"인데 \"손 멈추면 바로 끌어가네용\"처럼 \"멈추면\"·\"바로\"라는 순서를 지어내면 안 된다). 글쓴이가 직접 해 봤거나 겪은 것처럼 읽히는 표현(\"~했더니\", \"~해봤는데\", \"우리 집 ~도\")을 쓰지 않는다(예: \"못 본 척 했더니 냥이가 어땠을까용?\" 대신 \"고양이를 못 본 척하면 어떨까용~\"). 끝내기 전에 제목마다 sourceTitle과 나란히 놓고 이 두 가지를 다시 확인해 어긋난 제목은 고친 뒤 저장한다. 같은 끝맺음을 이번 제목끼리 되풀이하지 않는다. 못 채우면 실제 건수와 부족 사유를 skipped에 적는다."
+            },
+            {
+              "parallelGroup": "write",
+              "connection": "public",
+              "target": "https://map.naver.com/",
+              "dependsOn": [
+                "s1"
+              ],
+              "inputs": [
+                "s1",
+                "outputs/2026-11-06/run-mw4rjpdo-362be4/community/community-2-board-and-tone.md",
+                "outputs/2026-11-06/run-mw4s3pzx-c6cdb5/community/community-2-notice61-format.md"
+              ],
+              "id": "s3",
+              "title": "핫플레이스 강아지 동반 장소 소개글",
+              "dept": "community",
+              "agent": "community-2",
+              "output": "outputs/{{task}}/community/community-2-hotplace-posts.json",
+              "done": "개수는 대표 지시(\"{{request}}\")를 따른다. 글 수가 4개 이상이면 10개 중 3개 비율(반올림)로 핫플 글, 나머지는 숏츠 글로 나누고, 글 수가 3개 이하면 전부 숏츠 글이다. 핫플 글 수가 0이면 조회하지 않고 {\"posts\":[],\"skipped\":[\"핫플 글 없음(글 수 3개 이하)\"]}만 쓰고 끝낸다. 핫플 글이 있으면 강아지와 같이 가기 좋은 장소를 그 수만큼 고른다. 종류는 강아지와 같이 가면 좋은 카페(반려견 동반이 되는 일반 카페·브런치 카페·베이커리 카페), 애견카페, 글램핑·펜션, 반려견 놀이터, 산책 장소이고 수도권과 전국을 섞는다. 핫플 글이 2건 이상이면 그중 1건은 \"같이 가면 좋은 카페\"로 한다(대표 지시 2026-11-24). 같이 가면 좋은 카페는 플레이스 편의 항목·소개·방문자 리뷰에서 반려동물 동반이 확인되는 곳만 쓰고, 동반 조건(실내 동반·테라스만·소형견만 등)이 플레이스에 적혀 있으면 reviewCheck에 적는다. 후보는 장소당 한 번만 네이버 지도 플레이스를 열어 확인하고, 조건에 안 맞으면 다음 후보로 넘어가되 확인하는 후보는 핫플 글 수의 3배까지다. 쓸 수 있는 조건: 최근 2개월 안의 방문자 리뷰가 있고(방문자 리뷰 탭이 없을 때만 블로그 리뷰 작성일로 대신하고 reviewCheck에 \"대체 기준: 블로그 리뷰\"), 반려견 동반이 플레이스에서 확인되고, 검색 결과에 \"광고\" 표기가 없고, 장부(s1)의 \"쓴장소\"와 \"핫플최근글\" 제목에 나온 장소가 아니다. 형식은 {posts:[{subject,body,target,kind:\"info\",placeName,placeUrl,reviewCheck}],skipped:[]}이고 target은 모두 https://cafe.naver.com/f-e/cafes/31520563/menus/24?viewType=L 이다. 제목은 입력 notice61-format.md의 공지 61번 형식([말머리] [지역/장소종류] 제목)이며 [광고]를 붙이지 않는다. 본문은 아이스베어 말투로, 말투는 장부(s1)의 \"말투참고\"에서 \"자동게시\"가 false인 것(아이스베어가 직접 쓴 글·댓글)을 가장 먼저 따른다. 제목·문장 길이, 끝맺음(예: ~네용, ~네욬ㅋㅋ, ~아시나영?), 자주 쓰는 말을 닮게 쓰되 문장을 그대로 베끼지 않는다. \"자동게시\"가 true인 것은 말투 기준으로 삼지 않고 겹치는 표현을 피하는 데만 쓴다. \"말투참고\"의 게시판이 핫플레이스인 직접 쓴 글을 먼저 본다(없으면 입력 board-and-tone.md). 다녀오지 않은 사람이 가볍게 소개하는 한두 문장이고 플레이스 등록명을 넣는다. 본문 뒤 빈 줄 하나를 띄운 뒤 맨 아래에 네이버 플레이스 링크(https://map.naver.com/p/entry/place/숫자)만 있는 줄을 둔다. 날짜가 지나면 틀리는 문구, 블로그 후기에만 있는 운영 조건, 다녀온 후기체, 출처·확인일 줄, 유튜브 링크, 업체 사진은 넣지 않는다. reviewCheck에는 직접 본 가장 최근 방문일(연도까지), 반려견 동반 확인 위치, 광고 표기 여부를 적는다. 못 채우면 실제 건수로 끝내고 부족 사유와 뺀 장소·사유를 skipped에 적는다."
+            },
+            {
+              "parallelGroup": "write",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "s1"
+              ],
+              "inputs": [
+                "s1",
+                "outputs/2026-11-05/run-mw2x04kf-6ec1da/community/community-2-style-and-targets.md"
+              ],
+              "id": "s4",
+              "title": "수다방 댓글",
+              "dept": "community",
+              "agent": "community-2",
+              "output": "outputs/{{task}}/community/community-2-comments.json",
+              "done": "장부(s1)의 \"댓글대상\" 글마다 댓글 1건을 쓴다(대표가 말한 댓글 수만큼. 대상이 모자라면 있는 만큼). 형식은 {comments:[{target,body,subject,author}],skipped:[]} JSON이다. target은 장부의 \"주소\", subject는 \"제목\" 원문, author는 \"작성자\"(댓글을 달 대상 글의 작성자 닉네임)를 그대로 옮긴다. 브라우저 조회는 하지 않고 장부만 쓴다. body는 \"본문요약\"·제목에서 확인한 내용에 반응하는 짧은 한 문장(길어도 두 문장)이다. 말투는 장부(s1)의 \"말투참고\"에서 \"자동게시\"가 false인 것(아이스베어가 직접 쓴 글·댓글)을 가장 먼저 따른다. 제목·문장 길이, 끝맺음(예: ~네용, ~네욬ㅋㅋ, ~아시나영?), 자주 쓰는 말을 닮게 쓰되 문장을 그대로 베끼지 않는다. \"자동게시\"가 true인 것은 말투 기준으로 삼지 않고 겹치는 표현을 피하는 데만 쓴다. 직접 쓴 댓글처럼 짧게 쓰고 설명을 덧붙이지 않는다. 본문 글자가 없는 글은 제목에 있는 말에만 반응하고 제목에 없는 장면·행동·성별·관계를 짐작하지 않는다. \"달린댓글\"과 같은 말을 되풀이하지 않는다. ㅎㅎ·ㅋㅋ·ㅠ로 끝나는 댓글은 전체의 60% 이하로 한다. 영상을 본 것처럼 쓰거나 직접 겪은 것처럼 쓰지 않고 링크·홍보·수치를 넣지 않는다. 같은 글이 두 번 나오면 안 된다. 끝내기 전에 comments 건수를 세어 대표가 말한 댓글 수와 같은지 확인하고, 모자라면 장부 \"댓글대상\"에서 아직 쓰지 않은 글로 채운다(장부에 남은 대상이 없을 때만 모자란 채로 두고 skipped에 사유를 적는다). 못 채우면 실제 건수와 부족 사유를 skipped에 적는다."
+            },
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "s2",
+                "s3",
+                "s4"
+              ],
+              "inputs": [
+                "s1",
+                "s2",
+                "s3",
+                "s4"
+              ],
+              "id": "s5",
+              "title": "글·댓글 품질 검수",
+              "dept": "quality",
+              "agent": "quality-2",
+              "output": "outputs/{{task}}/quality/quality-2-posts-comments-check.md",
+              "done": "한 번만 검수한다. FIX가 있는 건만 표로 쓰고 나머지는 건수로 적는다. 숏츠 글: 개수, target이 menus/44인지, 영상 ID가 장부의 \"영상ID\"와 겹치지 않고 서로 다른지, body가 유튜브 링크 한 줄뿐인지(소개 문장이 있으면 FIX), 제목마다 sourceTitle과 나란히 놓고 sourceTitle에 없는 장면·순서·결과를 덧붙였거나 직접 해 본 것처럼 읽히는 표현(\"~했더니\", \"~해봤는데\")이 있으면 FIX. 핫플 글: target이 menus/24인지, kind가 info인지, 본문에 플레이스 등록명이 있고 맨 아래 단독 줄이 플레이스 링크인지, 장부의 \"쓴장소\"·\"핫플최근글\"과 겹치지 않는지, reviewCheck의 최근 리뷰 날짜가 최근 2개월 안인지, 날짜가 지나면 틀리는 문구·후기체·출처 줄·유튜브 링크가 없는지. 댓글: 개수, comments 형식과 건마다 target·body·subject·author가 있는지, 서로 다른 글이고 장부의 \"댓글대상\" 주소와 같은지, author가 아이스베어가 아닌지, 본문 없는 글 댓글이 제목 범위를 넘는 짐작을 하지 않는지, 링크·홍보·민감정보가 없는지. FIX는 사실 오류, 중복(영상·장소·글), 형식 오류, 금지 항목에만 낸다. 문장 틀·끝맺음·표현 취향은 FIX가 아니라 \"참고\"로 한 줄 적는다. 글·댓글이 장부 \"말투참고\"의 직접 쓴 글·댓글(자동게시 false)보다 눈에 띄게 길거나 설명조이면 \"참고\"에 건수를 적는다. 핫플 글이 2건 이상인데 \"같이 가면 좋은 카페\"가 없으면 \"참고\"에 적는다. 원본은 고치지 않는다."
+            }
+          ],
+          "publications": [
+            {
+              "id": "pub-shorts",
+              "action": "post",
+              "service": "naver_cafe",
+              "connection": "aside",
+              "agent": "community-4",
+              "target": "https://cafe.naver.com/f-e/cafes/31520563/menus/44",
+              "recipients": [],
+              "subject": "",
+              "content": "s2",
+              "instructions": "",
+              "files": [],
+              "attachments": []
+            },
+            {
+              "id": "pub-hotplace",
+              "action": "post",
+              "service": "naver_cafe",
+              "connection": "aside",
+              "agent": "community-4",
+              "target": "https://cafe.naver.com/f-e/cafes/31520563/menus/24?viewType=L",
+              "recipients": [],
+              "subject": "",
+              "content": "s3",
+              "instructions": "",
+              "files": [],
+              "attachments": []
+            },
+            {
+              "id": "pub-comments",
+              "action": "comment",
+              "service": "naver_cafe",
+              "connection": "aside",
+              "agent": "community-4",
+              "target": "https://m.cafe.naver.com/ca-fe/web/cafes/31520563/menus/44",
+              "recipients": [],
+              "subject": "",
+              "content": "s4",
+              "instructions": "",
+              "files": [],
+              "attachments": []
+            }
+          ],
+          "review": {
+            "by": "chief",
+            "criteria": "다 등급(품질검수 1회, 독립검증 없음, 반려 최대 1회). 글·댓글 개수가 대표 지시와 맞는지, 영상·장소·댓글 대상이 장부와 겹치지 않는지, 아이스베어 글에 댓글을 달지 않는지, 사실 오류·금지 항목이 없는지 확인한다. 문장 틀·표현 취향은 반려하지 않고 확인 필요에 적는다."
+          }
+        }
+      },
+      {
+        "id": "policy-sync",
+        "when": "홍카페정책부가 정책 지식을 갱신하라는 지시(갱신 도구 policy-sync.cjs 실행). 정책 질문 답변은 해당하지 않는다. 예: \"홍카페정책부 정책자료담당이 정책 지식 갱신해줘\"",
+        "plan": {
+          "goal": "홍카페 정책 지식 갱신",
+          "deliverables": [
+            "s1"
+          ],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 갱신 도구 출력과 갱신 기록 파일이 있는지만 확인한다."
+          },
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "id": "s1",
+              "title": "정책 지식 갱신",
+              "dept": "policy",
+              "agent": "policy-2",
+              "output": "outputs/{{task}}/policy/policy-2-정책지식갱신기록.md",
+              "done": "대표 지시: \"{{request}}\". 갱신 도구(보관함/지식/홍카페정책/도구/policy-sync.cjs)를 실행해 Notion 「정책서 이력 관리」 현행판과 비교하고, 바뀐 문서만 지식창고(보관함/지식/홍카페정책/)에 반영한다. 기록 파일에 실행 일시, 도구 실행 결과(성공/실패), 바뀐 문서 목록(문서명·변경 요지·반영 위치)을 적는다. 바뀐 문서가 없으면 '변경 없음'과 확인 일시만 짧게 남긴다. 실패하면 오류 내용과 원인 추정, 다음 조치를 적고 지식창고는 건드리지 않는다. 반복 예약·지속 감시는 시작하지 않는다."
+            }
+          ]
+        }
+      },
+      {
+        "id": "asset-weekly-collect",
+        "when": "상담사데이터자산화부가 홍카페 상담사 데이터를 수집·갱신하고 엑셀·시트로 내보내라는 지시(수집 도구 collect.cjs·export.cjs 실행). 블로그 소재·영상 시안은 해당하지 않는다. 예: \"상담사데이터자산화부 데이터수집담당이 상담사 데이터 갱신해줘\"",
+        "plan": {
+          "goal": "주간 상담사 데이터 갱신",
+          "deliverables": [
+            "s1"
+          ],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 도구 출력과 시트 파일이 있는지만 확인한다."
+          },
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "id": "s1",
+              "title": "상담사 데이터 수집·내보내기",
+              "dept": "asset",
+              "agent": "asset-2",
+              "output": "outputs/{{task}}/asset/asset-2-수집기록.md",
+              "done": "대표 지시: \"{{request}}\". 1) 보관함/상담사데이터/도구/collect.cjs를 실행한다(지난 회차가 끝났으면 새 회차가 자동 시작되고, 진행 중이던 회차는 이어서 처리; --restart는 쓰지 않음). 후기는 도구 기본값대로 최근 7일 후기만 모은다. 셸 제한 시간을 10분으로 두고 --minutes 9로 반복 실행해 --status 기준 남은 상담사가 0이 될 때까지 계속한다. 2) 수집이 끝나면 export.cjs로 엑셀을 다시 만든다. 3) 기록 md에 회차 id·시작/완료 시각(KST)·처리 프로필 수/전체 수·최근 7일 후기 건수와 기준 시각·새 포스팅 건수·없는 페이지 수·실패 수(실패 코드와 사유)·실행 횟수·다시 만든 엑셀 파일 경로와 생성 시각을 적는다. 수치는 도구 출력에서만 옮기고, 남은 상담사가 0이 되지 못했거나 엑셀 생성에 실패하면 실제 진행 수와 사유를 표시한다. 후기 작성자 닉네임·1:1문의 내용은 기록하지 않는다. 외부 게시·발송 없음."
+            }
+          ]
+        }
+      },
+      {
+        "id": "profile-make",
+        "when": "프로필제작부에 상담사가 보낸 원문 파일 하나(워드 .docx 또는 한글 .hwp·.hwpx)로 「상담사 프로필 소개서」 워드와 프로필 카드 PPT를 새로 만들라는 지시. 파일을 첨부했거나 파일 경로를 적은 경우다. 원문 파일이 둘 이상이거나, 이미 만든 프로필을 고치라는 지시, 기준서·체크리스트 같은 다른 문서 요청은 해당하지 않는다. 예: \"첨부한 파일로 [예명] 상담사 프로필 소개서 워드와 PPT를 만들어줘\"",
+        "plan": {
+          "goal": "{{from:content:예명}} 상담사 프로필 워드·PPT",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [
+                "보관함/프로필제작/양식/작성기준서.md",
+                "보관함/프로필제작/양식/내용-형식.json"
+              ],
+              "id": "content",
+              "title": "프로필 내용 작성",
+              "dept": "profile",
+              "agent": "profile-1",
+              "output": "outputs/{{task}}/profile/profile-1-내용.json",
+              "done": "대표 지시: \"{{request}}\". 원문은 대표 지시의 [업로드한 파일](또는 지시에 적힌 경로)의 파일 하나다. 작성기준서 7절 1단계대로 한다: node 보관함/프로필제작/양식/도구/read-source.cjs <원문>으로 원문 전체를 읽고(워드·한글 모두 읽는다), 내용-형식.json 꼴의 내용 JSON을 이 단계 출력에 쓴다. \"원문\"에 원문 파일 경로(작업 공간 기준)를 적고 사실이 든 줄마다 \"근거\"에 원문 위치를 적는다. 예명은 원문의 활동명을 쓰되 대표가 지시에 이름을 적었으면 그 표기를 쓰고, 원문과 다르면 확인필요에 적는다. 소개문 속 실명은 예명으로 바꾼다(실명은 계좌주명 칸에만 원문 그대로). 상담 스타일 3개·상담태그 3개는 원문에 있으면 그대로 쓰고, 목록 밖이거나 고르지 않았으면 기준서대로 정해 확인필요에 적는다. 분야는 원문의 표시대로 하고, 둘 이상이거나 분명하지 않으면 원문 내용으로 하나를 정해 확인필요에 적는다. 원문에 없는 숫자·경력·수식어를 만들지 않는다. 그다음 이 단계 출력 폴더 아래 초안/에 node 보관함/프로필제작/양식/도구/fill-profile.cjs <내용.json> <초안 폴더>로 두 파일을 만들고 node 보관함/프로필제작/양식/도구/check-profile.cjs <내용.json> <초안 워드> <초안 PPT> --render로 검사해, ✖ 0건·\"원문에 없는 호칭·수식어\" 경고 없음·그림에서 넘침·잘림 없음이 될 때까지 내용 JSON만 고친다. 도구 파일(.cjs)의 소스와 틀 파일 속은 열어 보지 않고, 줄 폭·글자 수를 따로 계산하지 않는다(검사 도구 출력의 \"PPT 소개글 칸(어림)\" 줄과 그림으로만 판단). 같은 상담사의 지난 업무를 찾아보지 않는다. 워드·PPT 최종 파일은 다음 단계에서 실행기가 이 내용 JSON으로 만든다. 보고는 10줄 이내로 쓰고(검사 결과 한 줄, 확인 필요 항목) 연락처·실명은 옮기지 않는다."
+            },
+            {
+              "parallelGroup": "make",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "content"
+              ],
+              "inputs": [
+                "content"
+              ],
+              "id": "docx",
+              "title": "상담사프로필_{{from:content:예명}}",
+              "dept": "profile",
+              "agent": "profile-1",
+              "output": "outputs/{{task}}/profile/profile-1-상담사프로필.docx",
+              "done": "실행기가 fill-profile.cjs로 내용 JSON에서 워드 소개서를 만든다(도구 단계, AI 호출 없음). 내용 JSON은 고치지 않는다.",
+              "tool": {
+                "script": "보관함/프로필제작/양식/도구/fill-profile.cjs",
+                "args": [
+                  "outputs/{{task}}/profile/profile-1-내용.json",
+                  "outputs/{{task}}/profile/profile-1-상담사프로필.docx"
+                ],
+                "timeoutSeconds": 120
+              }
+            },
+            {
+              "parallelGroup": "make",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "content"
+              ],
+              "inputs": [
+                "content"
+              ],
+              "id": "pptx",
+              "title": "프로필_{{from:content:분야}}_{{from:content:예명}}",
+              "dept": "profile",
+              "agent": "profile-1",
+              "output": "outputs/{{task}}/profile/profile-1-프로필카드.pptx",
+              "done": "실행기가 fill-profile.cjs로 내용 JSON에서 분야 양식의 프로필 카드 PPT 1장을 만든다(도구 단계, AI 호출 없음). 내용 JSON은 고치지 않는다.",
+              "tool": {
+                "script": "보관함/프로필제작/양식/도구/fill-profile.cjs",
+                "args": [
+                  "outputs/{{task}}/profile/profile-1-내용.json",
+                  "outputs/{{task}}/profile/profile-1-프로필카드.pptx"
+                ],
+                "timeoutSeconds": 120
+              }
+            },
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "content",
+                "docx",
+                "pptx"
+              ],
+              "inputs": [
+                "content",
+                "docx",
+                "pptx"
+              ],
+              "id": "check",
+              "title": "프로필 원문 대조 검수",
+              "dept": "profile",
+              "agent": "profile-2",
+              "output": "outputs/{{task}}/profile/profile-2-검수.md",
+              "done": "node 보관함/프로필제작/양식/도구/check-profile.cjs <내용 JSON> <워드> <PPT> --render를 한 번 실행해 결과(✖·⚠ 건수)를 적고, 나온 그림을 열어 글자 넘침·잘림·빈칸을 본다. 원문(내용 JSON의 \"원문\" 경로)을 node 보관함/프로필제작/양식/도구/read-source.cjs로 읽어 워드·PPT의 사실·연락처·계좌·태그·스타일·분야 표시를 대조하고(연락처 값은 쓰지 않고 일치 여부만), 소개문에 실명이 남지 않았는지 확인한다. 고칠 점은 칸·내용·이유로 적고 앞 단계 파일은 고치지 않는다. 도구 소스는 열어 보지 않는다. 마지막에 판정(통과/수정 필요)을 쓴다."
+            }
+          ],
+          "deliverables": [
+            "docx",
+            "pptx"
+          ],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "나 등급(비서실장 검토 1회, 반려 최대 1회). 검수 결과가 check-profile ✖ 0건이고, 원문에 없는 사실·숫자가 없으며, 예명 사용·실명 노출 없음(계좌주명 칸 제외), 태그·스타일이 워드와 PPT에서 같고, 분야·태그를 추정했으면 확인 필요에 적혔는지 확인한다. 고칠 것이 있으면 content 단계를 반려한다(워드·PPT는 그 뒤 실행기가 다시 만든다). 문체·표현 취향은 반려하지 않는다."
+          }
+        }
+      },
+      {
+        "id": "aitrend-daily",
+        "when": "AI트렌드부의 정기 AI 동향 보고(대장급 AI 회사 모델의 최근 변경·개선사항과 우리 서비스 적용점을 정리한 일일·주간 브리핑 HTML)를 만들라는 지시. 매일 예약으로 도는 것도 해당한다. 특정 주제 하나만 깊게 조사하라는 지시나 HTML이 아닌 다른 형식을 정한 지시는 해당하지 않는다. 예: \"대장급 AI 모델 개선사항 보고해줘\", \"오늘 AI 동향 브리핑 만들어줘\"",
+        "plan": {
+          "goal": "대장급 AI 동향 보고 {{date}}",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "id": "s1",
+              "title": "대장급 AI 모델 변경사항 수집",
+              "dept": "aitrend",
+              "agent": "aitrend-2",
+              "output": "outputs/{{task}}/aitrend/aitrend-2-ai-model-updates.md",
+              "done": "대표 지시: \"{{request}}\". 오늘은 {{date}}이다. 대상은 Anthropic(Claude)·OpenAI(GPT)·Google(Gemini)이 필수이고, 그 밖의 주요 AI 회사는 눈에 띄는 발표가 있을 때만 넣는다. 기간은 대표가 정했으면 그 기간, 아니면 최근 7일이고 최근 24시간 발표를 먼저 적는다. 부서 지침대로 지난 AI 브리핑(보관함/최종산출물 또는 이전 업무 폴더의 가장 최근 것 하나)을 먼저 읽어 항목마다 신규·갱신·변동 없음을 표시한다. 항목마다 회사·모델명·발표 날짜·변경 내용(새 모델·업데이트·새 기능·API·가격)·얼마나 좋아졌는지(공식 수치와 이전 대비 개선 폭, 측정 주체와 조건)·출처 링크(공식 블로그·변경 기록·가격표 우선)를 적는다. 같은 사건은 1건으로 묶고 제목은 원문 그대로 쓴다. 수치·날짜는 직접 연 페이지에서만 가져오고 확인하지 못한 수치는 \"미확인\"으로 표시한다. 기간 안에 발표가 없는 필수 회사는 \"해당 기간 새 발표 없음\"과 가장 최근 발표 날짜를 적는다. 필수 3개 회사를 다 확인하면 바로 끝낸다."
+            },
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "s1"
+              ],
+              "inputs": [
+                "s1"
+              ],
+              "id": "s2",
+              "title": "대장급 AI 동향 보고서 {{date}}",
+              "dept": "aitrend",
+              "agent": "aitrend-1",
+              "output": "outputs/{{task}}/aitrend/aitrend-1-daily-ai-briefing.html",
+              "done": "s1 수집 결과만으로 비개발자가 읽는 한국어 HTML 보고서 한 개를 쓴다. 구성: 제목·확인일({{date}}), 한눈에 보는 결론(3~5줄), 회사·모델별 카드(무엇이 바뀌었는지, 얼마나 좋아졌는지, 신규·갱신·변동 없음 표시, 출처 링크·발표 날짜), 모델 비교 표(확인된 수치만, 측정 주체 표시), 우리 서비스(홍카페·꼬리별 관측소·AI Office)에 적용할 만한 신기술(제안으로 표시하고 근거 발표와 연결, 없으면 \"해당 없음\"), 한계(미확인 수치·회사 자체 발표 여부), 다음 확인할 일. 확인한 사실·추정·제안을 구분하고 s1에 없는 수치를 만들지 않는다. s1의 수치와 표기가 서로 어긋나는 곳이 있으면 s1 원문 값으로 맞춘다. 모바일에서 표·카드가 화면을 넘지 않게 하고 인쇄용 스타일을 넣는다. 외부 스크립트 없이 파일 하나로 열린다. 내부 진행 용어(단계 id·반려 등)는 본문에 쓰지 않는다. 보고서 끝에 \"시험 후보\" 표를 둔다: 이번 변경 중 우리 업무에서 작게 시험해 볼 것, 영향을 받는 업무, 확인할 담당(운영·개발·마케팅 중), 근거 출처. 시험할 것이 없으면 \"없음\"이라고 쓴다."
+            }
+          ],
+          "deliverables": [
+            "s2"
+          ],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "나 등급(비서실장 검토 1회, 반려 최대 1회). Claude·GPT·Gemini 각각의 최근 변경과 개선 정도가 출처 링크·날짜와 함께 들어갔는지, 수치가 수집 파일과 같고 미확인 표시가 있는지, 같은 사건 중복이 없는지, 적용 제안이 제안으로 표시됐는지 확인한다. 수치 불일치·표기 모순은 반려 1회 안에서 고친다. 문체·디자인 취향은 반려하지 않는다."
+          }
+        }
+      },
+      {
+        "id": "ops-self-eval",
+        "when": "AI평가부가 AI 직원들이 끝낸 업무를 스스로 평가해 평가 보고서와 개선노트를 만들라는 지시(AI 업무 자체 평가). 매일 예약으로 도는 것도 해당한다. 특정 업무 하나만 따로 분석하라는 지시는 해당하지 않는다. 예: \"AI 업무 자체 평가 진행해줘\", \"AI 자체 평가하고 개선 노트 만들어줘\"",
+        "plan": {
+          "goal": "AI 자체 평가 개선 노트 {{date}}",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "id": "s1",
+              "title": "업무 기록 분석표",
+              "dept": "operations",
+              "agent": "operations-1",
+              "output": "outputs/{{task}}/operations/operations-1-work-log-review.md",
+              "done": "대표 지시: \"{{request}}\". 오늘은 {{date}}이다. 부서 지침의 [건너뛰기]를 가장 먼저 확인해 맨 위에 적는다. 건너뛰기에 해당하면 첫 줄에 \"평가 건너뜀\"과 사유(마지막 평가일, 새로 끝난 업무 수)만 한두 줄 쓰고 끝낸다. 평가하면 부서 지침의 [평가 대상]대로 마지막 평가 이후 끝난 업무를 최근 10건까지 고르고(이 부서의 평가 업무·건너뜀 기록과 이번 업무는 뺀다. 넘긴 업무는 목록으로 적는다), 업무마다 1행 표로 쓴다: 업무 id·지시 요지·담당 부서/직원·최종 상태·반려·재작업 횟수와 사유·계획 수정 여부·산출물 누락 여부·걸린 시간(report.md의 \"걸린 시간\" 줄이 있으면 그 값, 없으면 파일 시각으로 추정하고 \"추정\" 표시). 표 아래에 반복된 실수·지연 원인 후보와 지난 개선노트 항목이 지켜졌는지 짧게 정리한다. 수치·시각은 업무 폴더 파일에서 직접 확인한 것만 쓰고 확인 못 한 항목은 \"미확인\"으로 둔다. 맨 위에 대상 업무 수와 실제 확인한 업무 수를 적는다. 업무당 핵심만 쓴다."
+            },
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "s1"
+              ],
+              "inputs": [
+                "s1"
+              ],
+              "id": "s2",
+              "title": "AI 자체 평가 개선노트 {{date}}",
+              "dept": "operations",
+              "agent": "operations-kpi",
+              "output": "outputs/{{task}}/operations/operations-kpi-improvement-note.md",
+              "done": "s1이 \"평가 건너뜀\"이면 같은 사유를 한두 줄로만 쓰고 끝낸다(지난 개선노트를 다시 쓰지 않는다). 평가했으면 부서 지침 [산출물 세 가지]의 (나) 개선노트를 쓴다: 맨 위에 \"평가일: {{date}}\"와 평가한 업무 범위, \"모든 부서 공통\"과 부서별 소제목 아래 \"다음 업무에서 지킬 것\"을 항목당 한 문장·부서마다 최대 5개. 지난 개선노트(가장 최근 것 하나)를 읽어 아직 유효한 항목은 옮기고 해결된 항목은 뺀다. 전체 60줄 이내, 구체적인 행동으로 쓴다. 근거 없는 수치를 쓰지 않는다."
+            },
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "s2"
+              ],
+              "inputs": [
+                "s1",
+                "s2"
+              ],
+              "id": "s3",
+              "title": "AI 자체 평가 보고서 {{date}}",
+              "dept": "operations",
+              "agent": "operations-kpi",
+              "output": "outputs/{{task}}/operations/operations-kpi-evaluation.html",
+              "done": "s1이 \"평가 건너뜀\"이면 제목과 건너뛴 사유만 담은 짧은 HTML 한 파일을 쓰고 끝낸다. 평가했으면 부서 지침 [산출물 세 가지]의 (가) 평가 보고서 HTML 한 파일을 쓴다: 맨 위 결론 3줄, 업무별 점수표(5개 항목 5점 척도와 근거 경로, 근거가 없으면 \"평가 불가\"), 잘한 점, 반복된 문제와 원인, 부서별 개선점, 다음 평가까지 볼 것, 끝에 (다) 지침 수정안 표(대상 부서·직원 / 추가·수정할 문장 / 근거가 된 업무, 제안으로 표시). 확인한 사실·추정·제안을 구분한다. 개인의 이름·연락처는 옮기지 않는다. 외부 스크립트 없이 파일 하나로 열린다."
+            }
+          ],
+          "deliverables": [
+            "s3",
+            "s2"
+          ],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 건너뜀이면 건너뜀 기록만 확인하고 완료한다. 평가했으면 분석표·개선노트·평가 보고서 파일이 있고 개선노트가 60줄 이내에 평가일·범위가 적혔는지, 지침 수정안이 제안으로만 남았는지만 확인한다."
+          }
+        }
+      },
+      {
+        "id": "ad-draft",
+        "when": "광고운영부에 그린·퍼플 전화·채팅 배너의 광고 선정(편성) 초안을 새로 만들라는 지시. 기본은 다음 1주이고, 시작 주차를 정한 경우와 4주를 정한 경우도 해당한다. 최종 확정을 하라는 지시, 이미 만든 초안을 설명·수정하라는 지시, 선정 기준을 바꾸라는 지시는 해당하지 않는다. 예: \"다음 주 광고 선정 초안을 만들어줘\", \"광고 선정 초안 만들어줘\", \"12월 14일 주 광고 선정 초안 만들어줘\"",
+        "preflight": [
+          {
+            "tool": "보관함/광고운영/도구/ad-collect.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "광고 선정 초안",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "dept": "ad-ops",
+              "agent": "ad-ops-2",
+              "id": "collect",
+              "title": "아테나 정산·광고 기록 수집",
+              "output": "outputs/{{task}}/ad-ops/ad-ops-2-정산.json",
+              "done": "실행기가 ad-collect.cjs로 아테나 정산(전월)과 광고 기록 시트를 읽는다(도구 단계, AI 호출 없음, 읽기만).",
+              "tool": {
+                "script": "보관함/광고운영/도구/ad-collect.cjs",
+                "args": [
+                  "--out",
+                  "outputs/{{task}}/ad-ops",
+                  "--prefix",
+                  "ad-ops-2-"
+                ],
+                "timeoutSeconds": 300
+              }
+            },
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "collect"
+              ],
+              "inputs": [
+                "collect"
+              ],
+              "dept": "ad-ops",
+              "agent": "ad-ops-2",
+              "id": "draft",
+              "title": "광고선정초안",
+              "output": "outputs/{{task}}/ad-ops/ad-ops-2-광고선정초안.xlsx",
+              "done": "실행기가 ad-draft.cjs로 초안을 계산한다(도구 단계, AI 호출 없음). 대표 지시: [[지시]]{{request}}[[/지시]] 시작 주차와 1주·4주는 이 지시에서 읽고, 없으면 광고 기록의 마지막 주 다음 주 1주다(4주는 지시에 4주라고 적었을 때만).",
+              "tool": {
+                "script": "보관함/광고운영/도구/ad-draft.cjs",
+                "args": [
+                  "--in",
+                  "outputs/{{task}}/ad-ops",
+                  "--out",
+                  "outputs/{{task}}/ad-ops",
+                  "--prefix",
+                  "ad-ops-2-",
+                  "--brief",
+                  "outputs/{{task}}/brief.md"
+                ],
+                "timeoutSeconds": 120
+              }
+            },
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "draft"
+              ],
+              "inputs": [
+                "collect",
+                "draft"
+              ],
+              "dept": "ad-ops",
+              "agent": "ad-ops-2",
+              "id": "verify",
+              "title": "광고 규칙 교차 검증",
+              "output": "outputs/{{task}}/ad-ops/ad-ops-2-교차검증.json",
+              "done": "실행기가 ad-verify.cjs로 초안이 정원·주기·자격·중복·우선순위 규칙을 지켰는지 따로 다시 따진다(도구 단계, AI 호출 없음). 위반이 있으면 이 단계가 실패한다.",
+              "tool": {
+                "script": "보관함/광고운영/도구/ad-verify.cjs",
+                "args": [
+                  "--in",
+                  "outputs/{{task}}/ad-ops",
+                  "--prefix",
+                  "ad-ops-2-",
+                  "--draft",
+                  "outputs/{{task}}/ad-ops/ad-ops-2-광고선정초안.json",
+                  "--out",
+                  "outputs/{{task}}/ad-ops/ad-ops-2-교차검증.json"
+                ],
+                "timeoutSeconds": 120
+              }
+            },
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [
+                "verify"
+              ],
+              "inputs": [
+                "draft",
+                "verify"
+              ],
+              "dept": "ad-ops",
+              "agent": "ad-ops-1",
+              "id": "summary",
+              "title": "초안요약",
+              "output": "outputs/{{task}}/ad-ops/ad-ops-1-검수보고.md",
+              "done": "outputs/{{task}}/ad-ops/ad-ops-2-초안요약.md 와 outputs/{{task}}/ad-ops/ad-ops-2-교차검증.json 만 읽고(초안 JSON·엑셀 전체는 읽지 않는다) 대표에게 줄 검수 보고를 쓴다: 초안 ID·기간·정산 기준월, 주차별 선정/정원 표, 교차 검증 결과(위반 건수), 확인 필요 항목 전부, 다음 행동(\"초안 <ID> 최종 확정해줘\"라고 하면 AI 오피스 안의 확정 기록에 남고 구글 시트는 건드리지 않는다는 안내). 숫자는 요약 파일에서 그대로 옮긴다."
+            }
+          ],
+          "deliverables": [
+            "draft",
+            "summary"
+          ],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 교차검증.json의 ok가 true(위반 0건)인지, 검수 보고의 숫자가 초안요약.md와 같은지, 확인 필요 항목이 빠지지 않았는지만 확인한다. 명단을 다시 계산하지 않는다."
+          }
+        }
+      },
+      {
+        "id": "ad-confirm",
+        "when": "광고운영부에 이미 만든 광고 선정 초안을 최종 확정하라는 지시. 초안 ID(AD-로 시작)가 지시에 적혀 있어야 한다. 초안 ID가 없거나, 초안을 새로 만들라는 지시, 검토·설명만 하라는 지시는 해당하지 않는다. 예: \"초안 AD-20261207-4W-63173B 최종 확정해줘\", \"검수본 AD-20261207-4W-63173B의 1주차만 최종 확정해줘\", \"초안 AD-20261207-4W-63173B 다시 확정해줘\"",
+        "preflight": [],
+        "plan": {
+          "goal": "광고 선정 확정",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "dept": "ad-ops",
+              "agent": "ad-ops-2",
+              "id": "apply",
+              "title": "광고 선정 확정 기록",
+              "output": "outputs/{{task}}/ad-ops/ad-ops-2-확정결과.json",
+              "done": "실행기가 ad-apply.cjs로 대표가 지시에 적은 초안 ID의 명단을 AI 오피스 안의 확정 기록(보관함/광고운영/확정기록.json)에 남기고 다시 읽어 대조한다(도구 단계, AI 호출 없음, 구글 시트는 건드리지 않는다). 대표 지시: [[지시]]{{request}}[[/지시]] 지시에 초안 ID가 없거나 같은 주에 다른 초안이 이미 확정돼 있으면 쓰지 않고 실패한다(\"다시 확정\"이라고 지시하면 바꾼다).",
+              "tool": {
+                "script": "보관함/광고운영/도구/ad-apply.cjs",
+                "args": [
+                  "--brief",
+                  "outputs/{{task}}/brief.md",
+                  "--find",
+                  "outputs",
+                  "--out",
+                  "outputs/{{task}}/ad-ops",
+                  "--prefix",
+                  "ad-ops-2-"
+                ],
+                "timeoutSeconds": 600
+              }
+            }
+          ],
+          "deliverables": [],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 확정결과.json의 ok가 true이고 matched가 expected와 같은지만 확인하고, 확정한 초안 ID·주차·칸 수와 \"구글 시트에는 넣지 않았다\"는 점을 보고한다."
+          }
+        }
+      },
+      {
+        "id": "athena-watch",
+        "when": "아테나관리부에 아테나 주요사항(관리 필요 상담사)을 확인해 현황판에 올리라는 지시. 이번 주 배정 상담사·파트너 계약 검토·포스팅 대기·홍멘토 멘토/멘티 신청을 확인하라는 지시도 해당한다. 인센티브만 확인하라는 지시, 1:1 문의·후기 규정 점검 지시, 아테나에서 무언가를 바꾸거나 처리하라는 지시, 광고 선정 지시는 해당하지 않는다. 예: \"아테나 주요사항 확인해줘\", \"관리 필요 상담사 확인해줘\", \"아테나 배정·파트너 계약·포스팅 대기 확인해서 현황판에 올려줘\", \"홍멘토 멘토·멘티 신청 확인해줘\"",
+        "preflight": [
+          {
+            "tool": "보관함/현황판/도구/athena-watch.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "아테나 주요사항 확인",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "dept": "athena",
+              "agent": "athena-1",
+              "id": "watch",
+              "title": "아테나 주요사항 확인(배정·파트너 계약·포스팅·멘토/멘티 신청)",
+              "output": "outputs/{{task}}/athena/athena-1-주요사항.json",
+              "done": "실행기가 athena-watch.cjs로 아테나를 읽어 현황판(보관함/현황판/athena.json)에 올린다(도구 단계, AI 호출 없음, 읽기만). 산출물은 항목별 건수만 담은 JSON이다.",
+              "tool": {
+                "script": "보관함/현황판/도구/athena-watch.cjs",
+                "args": [
+                  "--only",
+                  "weekly",
+                  "--out",
+                  "outputs/{{task}}/athena/athena-1-주요사항.json"
+                ],
+                "timeoutSeconds": 300
+              }
+            }
+          ],
+          "deliverables": [],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 결과 JSON의 ok가 true인지만 확인하고, 이번 주 배정·파트너 계약 검토·포스팅 대기·멘토 신청·멘티 신청의 건수와 새로 생긴 건수, \"현황판에서 확인\"이라는 안내만 두세 줄로 보고한다. 상담사 이름을 보고에 옮기지 않고 보고서를 따로 쓰지 않는다."
+          }
+        },
+        "autoReport": true
+      },
+      {
+        "id": "athena-incentive",
+        "when": "아테나관리부에 아테나 인센티브(소개비) 지급 대상 상담사를 확인해 현황판에 올리라는 지시. 인센티브를 지급·처리하라는 지시, 배정·파트너 계약·포스팅 확인 지시는 해당하지 않는다. 예: \"아테나 인센티브 지급 대상 확인해줘\", \"인센티브 지급 대상 상담사 확인해서 현황판에 올려줘\"",
+        "preflight": [
+          {
+            "tool": "보관함/현황판/도구/athena-watch.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "아테나 인센티브 지급 대상 확인",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "dept": "athena",
+              "agent": "athena-1",
+              "id": "incentive",
+              "title": "아테나 인센티브 지급 대상 확인",
+              "output": "outputs/{{task}}/athena/athena-1-인센티브.json",
+              "done": "실행기가 athena-watch.cjs로 아테나를 읽어 현황판(보관함/현황판/athena.json)에 올린다(도구 단계, AI 호출 없음, 읽기만). 산출물은 항목별 건수만 담은 JSON이다.",
+              "tool": {
+                "script": "보관함/현황판/도구/athena-watch.cjs",
+                "args": [
+                  "--only",
+                  "incentive",
+                  "--out",
+                  "outputs/{{task}}/athena/athena-1-인센티브.json"
+                ],
+                "timeoutSeconds": 300
+              }
+            }
+          ],
+          "deliverables": [],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 결과 JSON의 ok가 true인지만 확인하고, 인센티브 지급 대상의 건수와 새로 생긴 건수, \"현황판에서 확인\"이라는 안내만 두세 줄로 보고한다. 상담사 이름을 보고에 옮기지 않고 보고서를 따로 쓰지 않는다."
+          }
+        },
+        "autoReport": true
+      },
+      {
+        "id": "athena-daily",
+        "when": "아테나관리부에 아테나 1:1 문의와 후기에서 상담사 규정에 맞지 않는 글(개인 연락·SNS 거래, 외부 거래, 욕설)을 점검해 현황판에 올리라는 지시. 글을 블라인드·삭제·수정하라는 지시, 점검 기준을 바꾸라는 지시, 배정·파트너 계약·포스팅·인센티브 확인 지시는 해당하지 않는다. 예: \"아테나 1:1 문의·후기 규정 점검해줘\", \"후기 규정 위반 점검해줘\", \"1:1 문의 규정 점검해줘\"",
+        "preflight": [
+          {
+            "tool": "보관함/현황판/도구/athena-watch.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "아테나 1:1 문의·후기 규정 점검",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "dept": "athena",
+              "agent": "athena-1",
+              "id": "daily",
+              "title": "아테나 1:1 문의·후기 규정 점검",
+              "output": "outputs/{{task}}/athena/athena-1-규정점검.json",
+              "done": "실행기가 athena-watch.cjs로 어제·오늘 내 담당 상담사의 1:1 문의와 후기를 읽어 규정 점검 결과를 현황판(보관함/현황판/athena.json)에 올린다(도구 단계, AI 호출 없음, 읽기만). 산출물은 건수만 담은 JSON이다.",
+              "tool": {
+                "script": "보관함/현황판/도구/athena-watch.cjs",
+                "args": [
+                  "--only",
+                  "daily",
+                  "--out",
+                  "outputs/{{task}}/athena/athena-1-규정점검.json"
+                ],
+                "timeoutSeconds": 420
+              }
+            }
+          ],
+          "deliverables": [],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 결과 JSON의 ok가 true인지만 확인하고, 1:1 문의와 후기에서 걸린 건수와 새로 생긴 건수, \"현황판에서 확인(걸린 글은 사람이 다시 볼 후보)\"이라는 안내만 두세 줄로 보고한다. 글 내용이나 이름을 보고에 옮기지 않고 보고서를 따로 쓰지 않는다."
+          }
+        },
+        "autoReport": true
+      },
+      {
+        "id": "athena-sales",
+        "when": "아테나관리부에 아테나 매출관리의 일간통계·월간통계를 읽어 현황판 매출 화면을 갱신하라는 지시. 매출 분석 보고서를 쓰라는 지시, 정산·광고 선정 지시, 아테나에서 무언가를 바꾸라는 지시, 배정·파트너 계약·포스팅·인센티브·규정 점검 지시는 해당하지 않는다. 예: \"아테나 매출 확인해줘\", \"매출 현황판 갱신해줘\", \"아테나 일간·월간 매출 읽어서 현황판에 올려줘\"",
+        "preflight": [
+          {
+            "tool": "보관함/현황판/도구/sales-watch.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "아테나 매출 확인",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "dept": "athena",
+              "agent": "athena-1",
+              "id": "sales",
+              "title": "아테나 매출 확인(일간·월간 통계)",
+              "output": "outputs/{{task}}/athena/athena-1-매출.json",
+              "done": "실행기가 sales-watch.cjs로 아테나 매출관리의 일간통계·월간통계를 읽어 현황판 매출 기록(보관함/현황판/매출/매출.json)에 합친다(도구 단계, AI 호출 없음, 읽기만). 산출물은 읽은 일수·개월 수만 담은 JSON이다.",
+              "tool": {
+                "script": "보관함/현황판/도구/sales-watch.cjs",
+                "args": [
+                  "--out",
+                  "outputs/{{task}}/athena/athena-1-매출.json"
+                ],
+                "timeoutSeconds": 420
+              }
+            }
+          ],
+          "deliverables": [],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 결과 JSON의 ok가 true인지만 확인하고, 읽은 일수·개월 수와 가장 최근 날짜, \"현황판 → 매출에서 확인\"이라는 안내만 두세 줄로 보고한다. 매출 금액을 보고에 옮기지 않고 보고서를 따로 쓰지 않는다."
+          }
+        },
+        "autoReport": true
+      },
+      {
+        "id": "counselor-watch",
+        "when": "아테나관리부에 ERP에서 담당 상담사의 실적(지난주·이번 달)을 읽어 현황판 상담사 화면을 갱신하라는 지시. 상담사에게 보낼 메일을 준비·발송하라는 지시, 상담사 분석 보고서를 쓰라는 지시, 아테나 주요사항·매출·규정 점검 지시, 광고 선정 지시는 해당하지 않는다. 예: \"상담사 현황 갱신해줘\", \"담당 상담사 실적 현황판에 올려줘\", \"상담사 화면 최신으로 맞춰줘\"",
+        "preflight": [
+          {
+            "tool": "보관함/현황판/도구/counselor-watch.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "상담사 현황 갱신",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "dept": "athena",
+              "agent": "athena-1",
+              "id": "counselors",
+              "title": "상담사 현황 갱신(ERP 실적)",
+              "output": "outputs/{{task}}/athena/athena-1-상담사현황.json",
+              "done": "실행기가 counselor-watch.cjs로 ERP의 담당 상담사 실적(지난주·이번 달)과 분석 값을 읽어 현황판 상담사 기록(보관함/현황판/상담사/상담사.json)에 올리고 주별 기록에 한 주를 쌓는다(도구 단계, AI 호출 없음, 읽기만). 산출물은 읽은 인원·기간만 담은 JSON이다.",
+              "tool": {
+                "script": "보관함/현황판/도구/counselor-watch.cjs",
+                "args": [
+                  "--out",
+                  "outputs/{{task}}/athena/athena-1-상담사현황.json"
+                ],
+                "timeoutSeconds": 600
+              }
+            }
+          ],
+          "deliverables": [],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 결과 JSON의 ok가 true인지만 확인하고, 읽은 인원·지난주 기간·쌓인 주 수와 \"현황판 → 상담사에서 확인\"이라는 안내만 두세 줄로 보고한다. 상담사 이름·매출 금액을 보고에 옮기지 않고 보고서를 따로 쓰지 않는다."
+          }
+        },
+        "autoReport": true
+      },
+      {
+        "id": "athena-status",
+        "when": "아테나관리부에 아테나에서 내 담당 상담사의 단계 변동(승급·강등 예정), 신고 대기 건을 확인하고 상담사 화면의 단계 진행·노출 점수·통화 품질·최근 메모를 갱신하라는 지시. 아테나 주요사항(배정·파트너 계약·포스팅·홍멘토)·인센티브·1:1 문의/후기 규정 점검·매출 확인 지시, ERP 실적으로 상담사 현황을 갱신하라는 지시, 메일·보고서 작성 지시는 해당하지 않는다. 예: \"아테나 단계·신고 확인해줘\", \"승급 강등 예정자 확인해줘\", \"상담사 단계 현황 갱신해줘\"",
+        "preflight": [
+          {
+            "tool": "보관함/현황판/도구/athena-watch.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "아테나 단계·신고 확인",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "dept": "athena",
+              "agent": "athena-1",
+              "id": "status",
+              "title": "아테나 단계·신고 확인",
+              "output": "outputs/{{task}}/athena/athena-1-단계신고.json",
+              "done": "실행기가 athena-watch.cjs --only status 로 아테나의 승격·강등 리스트, 단계현황, 점수현황, 상담아이템별통계, 상담사 메모, 채팅·후기 신고와 포스팅 댓글 신고를 읽어 현황판 카드(승급 예정, 강등 예정·보류, 신고 대기)와 상담사 화면용 값(보관함/현황판/상담사/아테나.json)을 갱신한다(도구 단계, AI 호출 없음, 읽기만). 산출물은 건수만 담은 JSON이다.",
+              "tool": {
+                "script": "보관함/현황판/도구/athena-watch.cjs",
+                "args": [
+                  "--only",
+                  "status",
+                  "--out",
+                  "outputs/{{task}}/athena/athena-1-단계신고.json"
+                ],
+                "timeoutSeconds": 600
+              }
+            }
+          ],
+          "deliverables": [],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 결과 JSON의 ok가 true인지만 확인하고, 카드별 건수(승급 예정·강등 예정·보류·신고 대기)와 \"현황판 → 챙길 것·상담사에서 확인\"이라는 안내만 두세 줄로 보고한다. 상담사 이름·금액·메모 내용을 보고에 옮기지 않고 보고서를 따로 쓰지 않는다."
+          }
+        },
+        "autoReport": true
+      },
+      {
+        "id": "interview-watch",
+        "when": "아테나관리부에 면접 배정 구글 시트에서 오늘 면접이 잡힌 상담사(지원자)와 면접에 들어가는 담당자를 확인해 현황판에 올리라는 지시. 면접 일정을 잡거나 시트를 고치라는 지시, 면접 결과를 정리해 보고서로 쓰라는 지시, 아테나·ERP 확인 지시는 해당하지 않는다. 예: \"금일 면접 상담사 확인해줘\", \"오늘 면접 일정 현황판에 올려줘\", \"오늘 면접 누구 들어가는지 확인해줘\"",
+        "autoReport": true,
+        "preflight": [
+          {
+            "tool": "보관함/현황판/도구/interview-watch.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "금일 면접 상담사 확인",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "dept": "athena",
+              "agent": "athena-1",
+              "id": "interview",
+              "title": "금일 면접 상담사 확인(면접 배정 시트)",
+              "output": "outputs/{{task}}/athena/athena-1-금일면접.json",
+              "done": "실행기가 interview-watch.cjs로 면접 배정 구글 시트를 내려받아 오늘 면접이 잡힌 지원자의 예명·분야·면접 시각·면접자·결과를 현황판의 \"금일 면접 상담사\" 카드에 올린다(도구 단계, AI 호출 없음, 시트는 읽기만). 산출물은 건수만 담은 JSON이다.",
+              "tool": {
+                "script": "보관함/현황판/도구/interview-watch.cjs",
+                "args": [
+                  "--out",
+                  "outputs/{{task}}/athena/athena-1-금일면접.json"
+                ],
+                "timeoutSeconds": 180
+              }
+            }
+          ],
+          "deliverables": [],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 결과 JSON의 ok가 true인지만 확인하고, 오늘 면접 건수·면접자 미정 건수와 \"현황판 → 챙길 것에서 확인\"이라는 안내만 두세 줄로 보고한다. 지원자 이름·연락처를 보고에 옮기지 않고 보고서를 따로 쓰지 않는다."
+          }
+        }
+      },
+      {
+        "id": "cafe-posts",
+        "when": "꼬리별운영부에 꼬리별 관측소 카페에서 내가 쓴 글의 조회·댓글·좋아요 반응을 읽어 현황판 추진 과제 화면을 갱신하라는 지시. 카페에 글이나 댓글을 올리라는 지시, 글 초안을 쓰라는 지시, 반응을 분석해 보고서를 쓰라는 지시는 해당하지 않는다. 예: \"꼬리별 관측소 내 글 반응 확인해줘\", \"카페 내 글 조회수 갱신해줘\"",
+        "autoReport": true,
+        "preflight": [
+          {
+            "tool": "보관함/현황판/도구/cafe-posts.cjs"
+          }
+        ],
+        "plan": {
+          "goal": "꼬리별 관측소 내 글 반응 확인",
+          "stages": [
+            {
+              "parallelGroup": "",
+              "connection": "",
+              "target": "",
+              "dependsOn": [],
+              "inputs": [],
+              "dept": "community",
+              "agent": "community-2",
+              "id": "cafe",
+              "title": "꼬리별 관측소 내 글 반응 확인",
+              "output": "outputs/{{task}}/community/community-2-카페글반응.json",
+              "done": "실행기가 cafe-posts.cjs로 카페 전체 글 목록에서 내 닉네임(비워 두었으면 로그인한 계정)으로 쓴 최근 90일 글의 제목·게시판·날짜·조회·댓글·좋아요를 읽어 보관함/현황판/과제/카페글.json에 둔다(도구 단계, AI 호출 없음, 글 목록만 읽는다). 산출물은 건수만 담은 JSON이다.",
+              "tool": {
+                "script": "보관함/현황판/도구/cafe-posts.cjs",
+                "args": [
+                  "--out",
+                  "outputs/{{task}}/community/community-2-카페글반응.json"
+                ],
+                "timeoutSeconds": 240
+              }
+            }
+          ],
+          "deliverables": [],
+          "publications": [],
+          "review": {
+            "by": "chief",
+            "criteria": "가 등급. 결과 JSON의 ok가 true인지만 확인하고 읽은 글 수와 \"현황판 → 추진 과제에서 확인\"이라는 안내만 두세 줄로 보고한다."
+          }
+        }
+      }
+    ]
+  },
+  "guides": {
+    "version": 1,
+    "guides": [
+      {
+        "id": "care-mail-prepare",
+        "title": "상담사 활동 리포트 메일 준비",
+        "summary": "담당 상담사에게 보낼 월간 활동 리포트 메일의 문안과 미리보기를 만듭니다. 이 단계에서는 보내지 않습니다.",
+        "keywords": [
+          "상담사 메일",
+          "활동 리포트",
+          "분석 메일",
+          "월간 메일"
+        ],
+        "output": "상담사별 문안과 미리보기 화면, 보내지 않는 대상과 사유",
+        "agent": "care-3",
+        "recipe": "care-mail-prepare",
+        "reviewed": "",
+        "prepare": [
+          "필수: 이 PC의 Aside 브라우저에서 ERP에 로그인돼 있어야 합니다",
+          "선택: 시험으로 몇 명만 할지(예: 3명) 또는 특정 상담사 예명",
+          "따로 줄 자료는 없습니다. 대상(파트너 1~6단계)과 실적은 ERP에서 자동으로 모읍니다"
+        ],
+        "steps": [
+          "ERP에서 대상 상담사와 지난 실적·같은 기간 비교 값을 한 번에 모읍니다(전원 1분 안팎)",
+          "상담사마다 한 통씩 문안을 씁니다(대상이 20명을 넘으면 나눠서 동시에)",
+          "받는 주소·예명·수치와 금지 항목(고객 이름·연락처, 다른 상담사 정보)을 검수합니다",
+          "문안과 미리보기를 대화에 올립니다"
+        ],
+        "done": "대화의 완료 보고에서 대상 수·문안 수·보내지 않는 대상을 확인하고, 미리보기 파일을 열어 문안을 읽습니다. 여기까지는 준비 완료이고 아직 한 통도 보내지 않은 상태입니다. 보내려면 '준비한 상담사 메일 발송' 예시를 씁니다. \"ERP 로그인이 필요합니다\"가 나오면 Aside에서 ERP에 로그인한 뒤 같은 대화에 \"이어서 진행\"이라고 답합니다.",
+        "examples": [
+          {
+            "label": "전원 준비",
+            "text": "이번 달 상담사 메일 준비해줘"
+          },
+          {
+            "label": "몇 명만 시험으로",
+            "text": "이번 달 상담사 메일 [3]명만 시험으로 준비해줘"
+          },
+          {
+            "label": "특정 상담사만",
+            "text": "[예명], [예명] 상담사 메일만 준비해줘"
+          },
+          {
+            "label": "ERP에 로그인한 뒤 이어 가기",
+            "kind": "reply",
+            "text": "ERP 로그인했어. 이어서 진행해줘."
+          },
+          {
+            "label": "문안을 고치고 싶을 때",
+            "kind": "reply",
+            "text": "[예명] 상담사 문안에서 [고칠 부분]을 [원하는 방향]으로 고쳐줘."
+          }
+        ]
+      },
+      {
+        "id": "care-mail-send",
+        "title": "준비한 상담사 메일 발송",
+        "summary": "이미 준비해 둔 상담사 활동 리포트 메일을 실제로 보냅니다. 새로 조회하거나 다시 쓰지 않습니다.",
+        "keywords": [
+          "상담사 메일",
+          "메일 발송",
+          "시험 발송",
+          "보내기"
+        ],
+        "output": "발송 결과(보낸 수, 제외한 대상과 사유)",
+        "agent": "care-3",
+        "recipe": "care-mail-send",
+        "reviewed": "",
+        "prepare": [
+          "필수: '상담사 활동 리포트 메일 준비'를 먼저 끝내고 미리보기를 확인했을 것",
+          "필수: 설정 › 계정 연결에 회사 메일 계정이 연결돼 있을 것",
+          "선택: 뺄 상담사 예명, 먼저 받아 볼 내 메일 주소(시험 발송)"
+        ],
+        "steps": [
+          "준비해 둔 문안을 그대로 가져옵니다(뺄 사람과 고칠 점만 반영하고 나머지 글자는 바꾸지 않습니다)",
+          "보내기 직전에 받는 대상과 문안을 한 번 묶어 확인받습니다",
+          "승인하면 한 통씩 보내고 결과를 대화에 올립니다. 같은 달에 이미 보낸 상담사에게는 다시 보내지 않습니다"
+        ],
+        "done": "실제 발송은 보내기 직전 확인에 답한 뒤에만 일어납니다. 완료 보고에서 보낸 수와 제외한 대상을 확인합니다. 보낸 직후 연결이 끊겨 결과를 알 수 없으면 다시 보내지 않고 대화 목록 맨 위 '발송 결과 확인'에 올라오니, 보낸메일함을 확인한 뒤 거기서 결정합니다.",
+        "examples": [
+          {
+            "label": "나에게 먼저 한 통",
+            "text": "준비한 상담사 메일 중 한 통만 나한테 먼저 보내줘. 주소는 [내 메일 주소]"
+          },
+          {
+            "label": "전원 발송",
+            "text": "준비한 상담사 메일 보내줘"
+          },
+          {
+            "label": "일부 빼고 발송",
+            "text": "준비한 상담사 메일 보내줘. [예명] 상담사는 빼줘."
+          },
+          {
+            "label": "보내기 전에 다시 보기",
+            "kind": "reply",
+            "text": "승인할 문안과 받는 대상을 다시 보여줘."
+          }
+        ]
+      },
+      {
+        "id": "care-mail-collect",
+        "title": "상담사 메일 자료만 수집",
+        "summary": "메일에 쓸 ERP 자료만 모아 파일로 받습니다. 문안을 쓰거나 보내지 않습니다.",
+        "keywords": [
+          "상담사 메일",
+          "자료 수집",
+          "ERP 수집"
+        ],
+        "output": "대상 상담사별 실적·비교 값이 든 자료 파일",
+        "agent": "care-2",
+        "recipe": "care-mail-collect",
+        "reviewed": "",
+        "prepare": [
+          "필수: 이 PC의 Aside 브라우저에서 ERP에 로그인돼 있어야 합니다",
+          "선택: 인원 수 또는 상담사 예명"
+        ],
+        "steps": [
+          "수집 도구를 한 번 실행해 대상자·메일 주소 유무·실적 값을 모읍니다",
+          "대상 수, 메일 주소가 없는 대상, 기간, 걸린 시간을 보고합니다"
+        ],
+        "done": "완료 보고의 대상 수와 기간을 확인하고 파일 카드에서 자료를 받습니다. 고객 이름·닉네임·전화번호는 자료에 들어 있지 않습니다.",
+        "examples": [
+          {
+            "label": "자료만 수집",
+            "text": "상담사 메일 자료만 수집해줘"
+          },
+          {
+            "label": "몇 명만",
+            "text": "상담사 메일 자료만 [3]명 수집해줘"
+          }
+        ]
+      },
+      {
+        "id": "kkoribyeol-posts-comments",
+        "title": "꼬리별 관측소 글·댓글 올리기",
+        "summary": "꼬리별 관측소 카페에 수다방 숏츠 소개글·핫플레이스 장소 소개글과 댓글을 정한 개수만큼 준비해 올립니다.",
+        "keywords": [
+          "꼬리별",
+          "카페 글",
+          "댓글",
+          "게시"
+        ],
+        "output": "올린 글·댓글 목록과 게시 결과",
+        "agent": "community-2",
+        "recipe": "kkoribyeol-posts-comments",
+        "prepare": [
+          "필수: 글 개수와 댓글 개수(둘 다 있어야 합니다)",
+          "필수: 설정 › 계정 연결에 카페 계정이 연결돼 있을 것"
+        ],
+        "steps": [
+          "게시 장부와 댓글 달 대상을 확인합니다",
+          "수다방 숏츠 소개글과 핫플레이스 장소 소개글을 씁니다",
+          "댓글을 씁니다",
+          "글·댓글 품질을 검수합니다",
+          "올리기 직전에 한 번 확인받은 뒤 게시합니다"
+        ],
+        "done": "실제 게시는 올리기 직전 확인에 답한 뒤에만 일어납니다. 완료 보고에서 올린 글·댓글 수를 확인합니다. 결과를 알 수 없게 끊기면 다시 올리지 않고 '발송 결과 확인'에 올라옵니다.",
+        "examples": [
+          {
+            "label": "글과 댓글 올리기",
+            "text": "꼬리별 관측소에 글 [1]개 댓글 [2]개 올려줘"
+          },
+          {
+            "label": "여러 개",
+            "text": "꼬리별 관측소 글 [10]개 댓글 [20]개 작업 부탁해"
+          }
+        ]
+      },
+      {
+        "id": "policy-qa",
+        "title": "정책·약관·환불 규정 질문",
+        "summary": "홍카페 정책·약관·환불·FAQ 지식창고에서 근거를 찾아 답합니다.",
+        "keywords": [
+          "정책",
+          "약관",
+          "환불",
+          "FAQ",
+          "규정"
+        ],
+        "output": "근거 조항을 인용한 답변",
+        "agent": "policy-1",
+        "prepare": [
+          "필수: 궁금한 상황이나 질문",
+          "선택: 정책 지식을 최근에 갱신했는지(오래됐으면 먼저 갱신)"
+        ],
+        "steps": [
+          "지식창고에서 해당 정책을 찾습니다",
+          "근거 조항을 인용해 답하고, 개정 영향이 있으면 함께 정리합니다"
+        ],
+        "done": "답변에 근거 조항과 문서 위치가 적혀 있는지 확인합니다. 지식창고에 없는 내용이면 없다고 답합니다.",
+        "examples": [
+          {
+            "label": "정책 질문",
+            "text": "[상황]일 때 환불 규정이 어떻게 되는지 근거 조항과 함께 알려줘"
+          },
+          {
+            "label": "개정 비교",
+            "text": "[정책 이름]이 이전 판과 무엇이 달라졌는지 정리해줘"
+          }
+        ]
+      },
+      {
+        "id": "policy-sync",
+        "title": "정책 지식 갱신",
+        "summary": "Notion 정책서의 현행판을 받아 정책 지식창고를 갱신합니다.",
+        "keywords": [
+          "정책 갱신",
+          "지식창고",
+          "Notion"
+        ],
+        "output": "갱신 결과(목록·변경 기록)",
+        "agent": "policy-2",
+        "recipe": "policy-sync",
+        "prepare": [
+          "필수: 이 PC의 Claude에 Notion이 연결돼 있고 회사 Notion 접근 권한이 있을 것"
+        ],
+        "steps": [
+          "갱신 도구를 실행해 정책서를 받습니다",
+          "목록과 변경 기록을 정리해 보고합니다"
+        ],
+        "done": "완료 보고에서 갱신한 문서 수와 변경 기록을 확인합니다.",
+        "examples": [
+          {
+            "label": "갱신",
+            "text": "홍카페정책부 정책자료담당이 정책 지식 갱신해줘"
+          }
+        ]
+      },
+      {
+        "id": "asset-weekly-collect",
+        "title": "상담사 데이터 수집·갱신",
+        "summary": "홍카페 상담사 공개 프로필 데이터를 수집·갱신하고 엑셀·시트로 내보냅니다.",
+        "keywords": [
+          "상담사 데이터",
+          "수집",
+          "엑셀",
+          "시트"
+        ],
+        "output": "갱신한 데이터와 내보낸 엑셀·시트, 수집 기록",
+        "agent": "asset-2",
+        "recipe": "asset-weekly-collect",
+        "prepare": [
+          "대표 PC에서 진행하는 업무입니다"
+        ],
+        "steps": [
+          "수집 도구를 실행합니다",
+          "엑셀·시트로 내보내고 수집 기록을 남깁니다"
+        ],
+        "done": "완료 보고에서 수집 건수와 내보낸 파일을 확인합니다.",
+        "examples": [
+          {
+            "label": "갱신",
+            "text": "상담사데이터자산화부 데이터수집담당이 상담사 데이터 갱신해줘"
+          }
+        ]
+      },
+      {
+        "id": "asset-blog-draft",
+        "title": "상담사 소개 블로그 초안",
+        "summary": "상담사 데이터로 블로그 소재 카드와 소개 글·큐레이션·칼럼 초안을 씁니다. 올리지는 않습니다.",
+        "keywords": [
+          "블로그",
+          "상담사 소개",
+          "큐레이션",
+          "칼럼"
+        ],
+        "output": "블로그 초안 문서",
+        "agent": "asset-3",
+        "prepare": [
+          "필수: 글의 종류(상담사 소개, 고민별 큐레이션, 주간 타로, 상식 칼럼)와 주제",
+          "상담사 데이터가 최근 것인지(오래됐으면 먼저 갱신)"
+        ],
+        "steps": [
+          "데이터를 확인해 주제와 소재를 고릅니다",
+          "초안을 씁니다",
+          "검수합니다"
+        ],
+        "done": "완료 보고 아래 파일 카드에서 초안을 받습니다. 고칠 곳은 같은 대화에 이어서 적어 보냅니다.",
+        "examples": [
+          {
+            "label": "초안 맡기기",
+            "text": "[주제 또는 상담사 예명]으로 [글 종류] 블로그 초안을 써줘"
+          }
+        ]
+      },
+      {
+        "id": "profile-make",
+        "title": "상담사 프로필 소개서 만들기",
+        "summary": "상담사가 보낸 첫 파일로 프로필 소개서(워드)와 프로필 카드(PPT)를 만듭니다.",
+        "keywords": [
+          "프로필",
+          "소개서",
+          "워드",
+          "PPT",
+          "프로필 카드"
+        ],
+        "output": "상담사프로필 워드 파일과 프로필 PPT 파일, 검수 결과",
+        "agent": "profile-1",
+        "prepare": [
+          "필수: 상담사가 보낸 원본 파일(📎로 붙입니다)",
+          "선택: 예명과 분야"
+        ],
+        "steps": [
+          "원문을 해석해 내용을 정리합니다",
+          "워드를 만듭니다",
+          "PPT를 만듭니다",
+          "원문과 사실·연락처를 대조해 검수합니다"
+        ],
+        "done": "완료 보고 아래 파일 카드에서 워드·PPT를 받습니다. 원문과 다른 곳은 같은 대화에 이어서 적어 보냅니다.",
+        "examples": [
+          {
+            "label": "소개서 만들기",
+            "text": "첨부한 파일로 [예명] 상담사 프로필 소개서 워드와 PPT를 만들어줘"
+          }
+        ],
+        "recipe": "profile-make"
+      },
+      {
+        "id": "video-plan",
+        "title": "상담사 소개 영상 시안",
+        "summary": "상담사 소개 숏폼·모음 영상의 기획·대본·장면표와 시안을 만듭니다.",
+        "keywords": [
+          "영상",
+          "숏폼",
+          "모음 영상",
+          "볼콩이"
+        ],
+        "output": "기획·대본·장면표와 영상 시안",
+        "agent": "video-1",
+        "prepare": [
+          "대표 PC에서 진행하는 업무입니다",
+          "필수: 영상 종류(숏폼 또는 모음)와 대상 상담사·주제"
+        ],
+        "steps": [
+          "기획과 대본·장면표를 씁니다",
+          "영상을 만들고 화면을 검수합니다"
+        ],
+        "done": "완료 보고 아래 파일 카드에서 시안을 받습니다.",
+        "examples": [
+          {
+            "label": "시안 맡기기",
+            "text": "[주제 또는 상담사 예명]으로 [숏폼/모음] 영상 시안을 만들어줘"
+          }
+        ]
+      },
+      {
+        "id": "aitrend-brief",
+        "title": "AI 동향 브리핑",
+        "summary": "주요 AI 회사·모델 동향을 조사하고 우리 서비스 적용 방안을 붙인 브리핑을 씁니다.",
+        "keywords": [
+          "AI 동향",
+          "브리핑",
+          "모델 업데이트",
+          "가격 비교"
+        ],
+        "output": "AI 동향 브리핑 문서",
+        "agent": "aitrend-1",
+        "prepare": [
+          "선택: 기간, 특히 보고 싶은 회사·주제"
+        ],
+        "steps": [
+          "발표·업데이트·가격 변경을 수집합니다",
+          "취합해 적용 제안과 함께 브리핑을 씁니다"
+        ],
+        "done": "완료 보고 아래 파일 카드에서 브리핑을 받습니다. 수치에는 출처와 기준일이 붙어 있어야 합니다.",
+        "examples": [
+          {
+            "label": "브리핑",
+            "text": "[기간] AI 동향을 조사해서 우리 서비스에 적용할 점과 함께 브리핑해줘"
+          }
+        ],
+        "recipe": "aitrend-daily"
+      },
+      {
+        "id": "operations-review",
+        "title": "끝난 업무 평가·개선 노트",
+        "summary": "끝난 업무의 기록을 분석해 반려·재작업 사유와 개선 노트, 지침 수정안을 씁니다.",
+        "keywords": [
+          "업무 평가",
+          "개선 노트",
+          "지침 수정안",
+          "반복 실수"
+        ],
+        "output": "평가 결과와 개선 노트·지침 수정안",
+        "agent": "operations-kpi",
+        "prepare": [
+          "필수: 평가할 업무나 기간"
+        ],
+        "steps": [
+          "업무 폴더 기록을 분석합니다",
+          "원인을 정리해 개선 노트와 지침 수정안을 씁니다"
+        ],
+        "done": "완료 보고에서 반복된 문제와 제안한 지침 수정안을 확인합니다. 지침은 스스로 바꾸지 않고 제안만 합니다.",
+        "examples": [
+          {
+            "label": "평가 맡기기",
+            "text": "[기간 또는 업무]를 평가해서 개선 노트와 지침 수정안을 써줘"
+          }
+        ],
+        "recipe": "ops-self-eval"
+      },
+      {
+        "id": "quality-check",
+        "title": "산출물 품질 검수",
+        "summary": "이미 만든 문서·수치가 요구를 채웠는지, 근거·중복·개인정보에 문제가 없는지 검수합니다.",
+        "keywords": [
+          "검수",
+          "품질",
+          "수치 대조",
+          "개인정보"
+        ],
+        "output": "검수 결과(문제 목록과 고칠 점)",
+        "agent": "quality-1",
+        "prepare": [
+          "필수: 검수할 파일이나 앞서 끝낸 업무",
+          "선택: 특히 볼 기준"
+        ],
+        "steps": [
+          "요구와 완료 기준을 대조합니다",
+          "수치·출처·개인정보를 확인하고 문제 목록을 씁니다"
+        ],
+        "done": "완료 보고에서 문제 목록을 확인합니다. 평소 업무는 맡길 때 자동으로 검수를 거치므로, 따로 다시 보고 싶을 때만 씁니다.",
+        "examples": [
+          {
+            "label": "검수 맡기기",
+            "text": "첨부한 [문서]가 [기준]을 채웠는지 검수해줘"
+          }
+        ]
+      },
+      {
+        "id": "ad-draft",
+        "title": "광고 선정 초안 만들기",
+        "summary": "아테나 정산과 광고 기록 시트를 읽어 그린·퍼플 전화·채팅 배너 16종의 다음 주 광고 명단 초안을 만듭니다. 구글 시트는 읽기만 합니다.",
+        "keywords": [
+          "광고",
+          "광고 선정",
+          "배너",
+          "편성",
+          "메인상담사",
+          "광고 초안"
+        ],
+        "output": "광고선정초안 엑셀(요약·탭별 명단·선정 근거·확인 필요)과 검수 보고",
+        "agent": "ad-ops-2",
+        "recipe": "ad-draft",
+        "reviewed": "",
+        "prepare": [
+          "필수: 이 PC의 Aside 브라우저에서 아테나(관리 프로그램)에 로그인돼 있어야 합니다",
+          "필수: Aside 브라우저의 구글 계정이 광고 기록 시트를 볼 수 있어야 합니다",
+          "선택: 시작 주차(안 적으면 광고 기록의 마지막 주 다음 주). 기본은 1주이고, 4주가 필요할 때만 \"4주\"라고 적습니다",
+          "따로 줄 파일은 없습니다. 전월 정산과 광고 기록은 자동으로 읽습니다"
+        ],
+        "steps": [
+          "아테나에서 전월 정산(전체 상담사)을, 시트에서 지금까지의 광고 기록을 읽습니다(약 30초)",
+          "규칙대로 주차별 명단을 계산합니다(시트에 미리 적어 둔 \"예정\" 이름은 그 주의 정해진 자리로 둡니다)",
+          "규칙을 지켰는지 따로 다시 검증합니다",
+          "초안 엑셀과 검수 보고를 대화에 올립니다"
+        ],
+        "done": "완료 보고에서 초안 ID, 주차별 선정/정원, 확인 필요 항목을 봅니다. 엑셀의 탭별 명단은 광고 기록 시트와 같은 모양입니다. 아직 확정되지 않은 상태입니다. 확정하려면 \"광고 선정 확정\" 예시를 씁니다(구글 시트는 건드리지 않습니다).",
+        "examples": [
+          {
+            "label": "다음 주 초안",
+            "text": "다음 주 광고 선정 초안을 만들어줘"
+          },
+          {
+            "label": "주 지정",
+            "text": "[12월 14일] 주 광고 선정 초안 만들어줘"
+          }
+        ]
+      },
+      {
+        "id": "ad-confirm",
+        "title": "광고 선정 확정",
+        "summary": "검토를 마친 초안의 명단을 확정 기록으로 남깁니다. AI 오피스 안의 파일에만 남기고 구글 시트는 건드리지 않습니다. 다음 초안은 이 확정 명단을 광고 이력으로 계산합니다.",
+        "keywords": [
+          "광고 확정",
+          "최종 확정",
+          "확정 기록"
+        ],
+        "output": "확정 결과(확정한 주차·칸 수·대조 결과)",
+        "agent": "ad-ops-2",
+        "recipe": "ad-confirm",
+        "reviewed": "",
+        "prepare": [
+          "필수: 확정할 초안의 ID(초안 요약 첫 줄, AD-로 시작)",
+          "선택: 일부 주만 확정하려면 \"1주차만\"처럼 적습니다"
+        ],
+        "steps": [
+          "지시에 적힌 초안 ID로 초안을 찾습니다",
+          "같은 주에 이미 확정된 다른 초안이 있는지 확인합니다(있으면 쓰지 않습니다. 바꾸려면 \"다시 확정\"이라고 합니다)",
+          "확정 기록에 명단을 남기고 다시 읽어 초안과 같은지 대조합니다"
+        ],
+        "done": "완료 보고에서 확정한 주차와 칸 수를 봅니다. 구글 시트에는 넣지 않습니다. 시트에 옮길 때는 초안 엑셀의 탭별 명단(시트와 같은 모양)을 복사해 붙입니다.",
+        "examples": [
+          {
+            "label": "전체 확정",
+            "text": "초안 [AD-20261207-4W-XXXXXX] 최종 확정해줘"
+          },
+          {
+            "label": "1주차만",
+            "text": "초안 [AD-20261207-4W-XXXXXX]의 1주차만 최종 확정해줘"
+          }
+        ]
+      },
+      {
+        "id": "ad-adjust",
+        "title": "광고 명단 조정(넣기·빼기·우선·주기)",
+        "summary": "특정 상담사를 그 주 자리에 넣거나, 기간을 정해 빼거나, 먼저 뽑히게 하거나, 그 사람만 재노출 주기를 짧게(또는 길게) 합니다. 다음 초안부터 반영됩니다.",
+        "keywords": [
+          "광고 넣기",
+          "광고 빼기",
+          "광고 제외",
+          "주기",
+          "광고 희망",
+          "고정"
+        ],
+        "output": "등록된 조정 목록(번호 포함)과, 요청하면 다시 계산한 초안",
+        "agent": "ad-ops-1",
+        "reviewed": "",
+        "prepare": [
+          "필수: 상담사 닉네임(광고 기록 시트에 쓰는 이름 그대로)",
+          "넣기: 채널(전화·채팅), 배너(메인·타로·사주·신점), 넣을 주",
+          "주기: 몇 주로 할지(0이면 매주 가능)",
+          "선택: 기간, 사유"
+        ],
+        "steps": [
+          "말한 내용대로 조정을 등록하고 번호(EX-…)를 알려 줍니다",
+          "\"다시 뽑아줘\"라고 하면 자료를 다시 읽어 초안을 새로 만듭니다(초안 ID가 바뀝니다)",
+          "지우려면 번호를 말합니다"
+        ],
+        "done": "완료 보고에서 등록된 조정 줄을 확인합니다. 넣기는 자격·주기에 안 맞아도 들어가고 초안의 확인 필요에 적힙니다. 우선·주기는 자격과 정원 규칙을 그대로 지킵니다.",
+        "examples": [
+          {
+            "label": "빼고 다시 뽑기",
+            "text": "[닉네임]은 [12월 7일]부터 [12월 28일]까지 광고에서 빼고 초안 다시 뽑아줘"
+          },
+          {
+            "label": "그 주에 넣기",
+            "text": "[닉네임]을 [12월 7일] 주 [전화 메인]에 넣어줘"
+          },
+          {
+            "label": "주기 빠르게",
+            "text": "[닉네임]은 [전화 메인] 주기를 [2]주로 해줘"
+          },
+          {
+            "label": "먼저 뽑히게",
+            "text": "[닉네임]을 [채팅 타로]에서 우선으로 해줘"
+          },
+          {
+            "label": "조정 목록",
+            "text": "지금 걸려 있는 광고 조정 목록 보여줘"
+          }
+        ]
+      },
+      {
+        "id": "athena-watch",
+        "title": "아테나 주요사항 확인",
+        "summary": "내 담당 상담사 중 이번 주 배정된 사람, 파트너 계약이 검토중인 사람, 대기 상태 포스팅, 홍멘토 멘토·멘티 신청을 아테나에서 읽어 현황판에 올립니다. 보고서는 만들지 않습니다.",
+        "keywords": [
+          "아테나",
+          "관리 필요 상담사",
+          "배정",
+          "파트너 계약",
+          "포스팅 대기",
+          "현황판",
+          "홍멘토",
+          "멘토 신청",
+          "멘티 신청"
+        ],
+        "output": "현황판의 \"관리 필요 상담사\" 카드(건수와 명단)",
+        "agent": "athena-1",
+        "recipe": "athena-watch",
+        "reviewed": "",
+        "prepare": [
+          "이 PC의 Aside 브라우저에서 아테나(관리 프로그램)에 로그인",
+          "현황판 화면에서 담당자 이름(본인) 저장"
+        ],
+        "steps": [
+          "아테나 상담사 리스트를 담당자로 걸러 내 담당 상담사를 읽습니다",
+          "정산정보 입력일이 없는 사람(이번 주 배정), 파트너 계약 검토중, 대기 포스팅, 홍멘토 멘토·멘티 신청 탭을 가려냅니다",
+          "현황판에 올리고 지난번에 없던 건은 \"새로\"로 표시합니다"
+        ],
+        "done": "대시보드 왼쪽 아래 \"현황판\"에서 봅니다. 챙긴 건은 \"확인함\"으로 접어 둘 수 있고, 아테나에서 처리되면 다음 확인 때 목록에서 빠집니다. 정기 확인은 월·수·금 10:30입니다.",
+        "examples": [
+          {
+            "label": "지금 확인",
+            "text": "아테나 주요사항 확인해줘"
+          },
+          {
+            "label": "정기 예약",
+            "text": "매주 월·수·금 오전 10시 30분에 아테나 주요사항 확인해줘"
+          }
+        ]
+      },
+      {
+        "id": "athena-incentive",
+        "title": "아테나 인센티브 지급 대상 확인",
+        "summary": "내 담당 상담사 중 소개비(인센티브)가 지급대기인 건을 아테나에서 읽어 현황판에 올립니다. 지급 처리는 하지 않습니다.",
+        "keywords": [
+          "인센티브",
+          "소개비",
+          "지급 대상",
+          "아테나",
+          "현황판"
+        ],
+        "output": "현황판의 \"인센티브 지급 대상\" 카드",
+        "agent": "athena-1",
+        "recipe": "athena-incentive",
+        "reviewed": "",
+        "prepare": [
+          "이 PC의 Aside 브라우저에서 아테나(관리 프로그램)에 로그인",
+          "현황판 화면에서 담당자 이름(본인) 저장"
+        ],
+        "steps": [
+          "아테나 인센티브 관리를 담당자로 걸러 읽습니다",
+          "소개비 상태가 지급대기인 건을 가려 현황판에 올립니다"
+        ],
+        "done": "현황판에서 봅니다. 정기 확인은 매달 15일 11:30입니다.",
+        "examples": [
+          {
+            "label": "지금 확인",
+            "text": "아테나 인센티브 지급 대상 확인해줘"
+          },
+          {
+            "label": "정기 예약",
+            "text": "매달 15일 오전 11시 30분에 아테나 인센티브 지급 대상 확인해줘"
+          }
+        ]
+      },
+      {
+        "id": "athena-daily",
+        "title": "아테나 1:1 문의·후기 규정 점검",
+        "summary": "어제·오늘 내 담당 상담사의 1:1 문의·답변과 후기·댓글에서 개인 연락·SNS 거래, 외부 거래, 욕설 표현이 걸린 글을 찾아 현황판에 올립니다. 글을 고치거나 가리지 않습니다.",
+        "keywords": [
+          "규정 점검",
+          "후기",
+          "1:1 문의",
+          "SNS 거래",
+          "욕설",
+          "아테나",
+          "현황판"
+        ],
+        "output": "현황판의 \"1:1 문의 규정 점검\"·\"후기 규정 점검\" 카드(걸린 표현과 앞뒤 글 조각)",
+        "agent": "athena-1",
+        "recipe": "athena-daily",
+        "reviewed": "",
+        "prepare": [
+          "이 PC의 Aside 브라우저에서 아테나(관리 프로그램)에 로그인",
+          "현황판 화면에서 담당자 이름(본인) 저장"
+        ],
+        "steps": [
+          "어제·오늘 올라온 1:1 문의와 후기 중 내 담당 상담사 것만 전체 글을 읽습니다",
+          "고객 글과 상담사 답변·댓글을 따로 점검해 걸린 분류와 표현을 남깁니다",
+          "현황판에 올립니다. 앞서 걸린 글은 14일 동안 남고 \"확인함\"으로 접을 수 있습니다"
+        ],
+        "done": "현황판에서 걸린 글을 보고 아테나에서 직접 확인합니다. 걸렸다고 위반이 확정된 것은 아닙니다. 단어를 더하거나 빼려면 \"규정 점검에 [단어] 추가해줘\"라고 합니다. 정기 점검은 매일 15:00입니다.",
+        "examples": [
+          {
+            "label": "지금 점검",
+            "text": "아테나 1:1 문의·후기 규정 점검해줘"
+          },
+          {
+            "label": "정기 예약",
+            "text": "매일 오후 3시에 아테나 1:1 문의·후기 규정 점검해줘"
+          },
+          {
+            "label": "단어 추가",
+            "text": "규정 점검의 [외부 거래]에 [문화상품권] 추가해줘"
+          }
+        ]
+      },
+      {
+        "id": "athena-sales",
+        "title": "아테나 매출 확인(일·월 비교)",
+        "summary": "아테나 매출관리의 일간통계·월간통계를 읽어 현황판의 매출 화면에 올립니다. 화면에서 일 매출과 월 매출을 비교하고 어느 항목에서 빠지고 올랐는지 봅니다.",
+        "keywords": [
+          "매출",
+          "일간통계",
+          "월간통계",
+          "일 비교",
+          "월 비교",
+          "아테나",
+          "현황판"
+        ],
+        "output": "현황판 → 매출 화면(일 비교·월 비교, 항목별 증감)",
+        "agent": "athena-1",
+        "recipe": "athena-sales",
+        "reviewed": "",
+        "prepare": [
+          "이 PC의 Aside 브라우저에서 아테나(관리 프로그램)에 로그인"
+        ],
+        "steps": [
+          "아테나 매출관리의 일간통계(최근 40일)와 월간통계(최근 3개월)를 다시 읽습니다",
+          "앞서 읽어 둔 기록에 합칩니다(지난 날의 정정도 반영)",
+          "현황판 매출 화면이 일 비교·월 비교를 다시 계산해 보여 줍니다"
+        ],
+        "done": "현황판 → 매출에서 봅니다. 일 비교는 전날·지난주 같은 요일·직전 7일 평균·직전 4주 같은 요일 평균, 월 비교는 전월 기준입니다. 정기 갱신은 매일 09:10이고 30초쯤 걸립니다.",
+        "examples": [
+          {
+            "label": "지금 확인",
+            "text": "아테나 매출 확인해줘"
+          },
+          {
+            "label": "정기 예약",
+            "text": "매일 오전 9시 10분에 아테나 매출 확인해줘"
+          }
+        ]
+      },
+      {
+        "id": "counselor-watch",
+        "title": "상담사 현황 갱신(한 명씩 보기)",
+        "summary": "ERP에서 담당 상담사의 지난주·이번 달 실적을 읽어 현황판의 상담사 화면에 올립니다. 화면에서 한 명을 고르면 실적, 주별 추이, 아테나에서 챙길 것, 광고 이력을 한곳에서 봅니다.",
+        "keywords": [
+          "상담사",
+          "실적",
+          "매출 급감",
+          "접속",
+          "미답 후기",
+          "현황판",
+          "ERP"
+        ],
+        "output": "현황판 → 상담사 화면(챙길 순서 목록, 한 명 상세)",
+        "agent": "athena-1",
+        "recipe": "counselor-watch",
+        "reviewed": "",
+        "prepare": [
+          "이 PC의 Aside 브라우저에서 ERP에 로그인"
+        ],
+        "steps": [
+          "ERP의 개인 상담사 실적 관리에서 담당 상담사 전체의 지난주·이번 달 값을 읽습니다",
+          "상담이 있는 상담사는 분석 화면의 단골·후기 값도 읽습니다",
+          "주별 기록에 한 주를 쌓고, 화면이 매출·접속 급감 같은 신호를 계산해 챙길 순서로 세웁니다",
+          "ERP의 미확인 경고 상담사 중 내 담당을 현황판 \"미확인 경고 상담사\" 카드에 올립니다"
+        ],
+        "done": "현황판 → 상담사에서 봅니다. 1분쯤 걸립니다. 한 주에 한 번(월요일 오전) 갱신하면 주별 추이가 쌓입니다.",
+        "examples": [
+          {
+            "label": "지금 확인",
+            "text": "상담사 현황 갱신해줘"
+          },
+          {
+            "label": "정기 예약",
+            "text": "매주 월요일 오전 9시 30분에 상담사 현황 갱신해줘"
+          }
+        ]
+      },
+      {
+        "id": "athena-status",
+        "title": "아테나 단계·신고 확인",
+        "summary": "아테나에서 내 담당 상담사의 승급·강등 예정과 신고 대기 건을 읽어 현황판에 올리고, 상담사 화면에 단계 진행·노출 점수·통화 품질·최근 메모를 붙입니다. 아테나는 읽기만 합니다.",
+        "keywords": [
+          "승급",
+          "강등",
+          "단계",
+          "신고",
+          "노출 점수",
+          "통화 성공률",
+          "메모",
+          "아테나",
+          "현황판"
+        ],
+        "output": "현황판의 \"승급 예정\"·\"강등 예정·보류\"·\"신고 대기\" 카드와 상담사 한 명 화면의 단계 진행·노출 점수·통화 품질·최근 메모",
+        "agent": "athena-1",
+        "recipe": "athena-status",
+        "reviewed": "",
+        "prepare": [
+          "이 PC의 Aside 브라우저에서 아테나에 로그인",
+          "현황판에서 담당자 이름 고르기"
+        ],
+        "steps": [
+          "승격·강등 리스트에서 내 담당 중 처리 전인 사람과 내달 1일 예정자를 읽습니다",
+          "단계현황에서 승급·강등 기준과 최근 넉 달 실적, 다음 달 예정을 읽습니다",
+          "점수현황, 최근 30일 통화 통계, 최근 180일 메모를 읽습니다",
+          "채팅·후기 신고(최근 90일)와 포스팅 댓글 신고 중 내 담당이 걸린 대기 건을 찾습니다"
+        ],
+        "done": "현황판 → 챙길 것과 상담사에서 봅니다. 2분쯤 걸립니다.",
+        "examples": [
+          {
+            "label": "지금 확인",
+            "text": "아테나 단계·신고 확인해줘"
+          },
+          {
+            "label": "정기 예약",
+            "text": "매주 월요일 오전 10시 40분에 아테나 단계·신고 확인해줘"
+          }
+        ]
+      },
+      {
+        "id": "interview-watch",
+        "title": "금일 면접 상담사 확인",
+        "summary": "면접 배정 구글 시트에서 오늘 면접 중 내가 면접자로 들어가는 건만 읽어 현황판에 올립니다. 시트는 읽기만 합니다.",
+        "keywords": [
+          "면접",
+          "금일 면접",
+          "면접자",
+          "담당자",
+          "면접 배정",
+          "구글 시트",
+          "현황판"
+        ],
+        "output": "현황판의 \"금일 면접 상담사\" 카드(내가 면접자인 건의 예명·분야·면접 시각·결과)",
+        "agent": "athena-1",
+        "recipe": "interview-watch",
+        "reviewed": "",
+        "prepare": [
+          "이 PC의 Aside 브라우저에서 면접 배정 시트를 볼 수 있는 구글 계정으로 로그인",
+          "현황판에서 담당자 이름 고르기"
+        ],
+        "steps": [
+          "면접 배정 시트(운영팀면접배정)를 내려받습니다",
+          "면접가능일이 오늘이고 면접자가 현황판 담당자(본인)인 줄만 골라 면접 시각순으로 세웁니다",
+          "예명·분야·면접 시각·결과를 현황판 카드에 올립니다(연락처·경력·링크는 옮기지 않습니다)"
+        ],
+        "done": "현황판 → 챙길 것 맨 위 \"금일 면접\"에서 봅니다. 몇 초면 끝납니다.",
+        "examples": [
+          {
+            "label": "지금 확인",
+            "text": "금일 면접 상담사 확인해줘"
+          },
+          {
+            "label": "정기 예약",
+            "text": "매일 오전 9시에 금일 면접 상담사 확인해줘"
+          },
+          {
+            "label": "정기 예약",
+            "text": "매일 오전 10시에 금일 면접 상담사 확인해줘"
+          }
+        ]
+      },
+      {
+        "id": "cafe-posts",
+        "title": "꼬리별 관측소 내 글 반응 확인",
+        "summary": "꼬리별 관측소 카페에서 내가 쓴 글의 조회·댓글·좋아요를 읽어 현황판 추진 과제 화면에 올립니다. 글마다 A(상황형 제목)·B(소개형 제목)를 표시해 묶음별 평균을 봅니다. 카페에는 아무것도 올리지 않습니다.",
+        "keywords": [
+          "꼬리별",
+          "카페",
+          "조회수",
+          "댓글",
+          "반응",
+          "제목 A/B",
+          "추진 과제"
+        ],
+        "output": "현황판 → 추진 과제 → 과제 1의 \"카페 내 글 반응 · 제목 A/B\"",
+        "agent": "community-2",
+        "recipe": "cafe-posts",
+        "reviewed": "",
+        "prepare": [
+          "이 PC의 Aside 브라우저에서 네이버에 로그인(꼬리별 관측소 가입 계정)",
+          "추진 과제 화면에서 카페 닉네임 적기(비워 두면 로그인한 계정의 글)"
+        ],
+        "steps": [
+          "카페 전체 글 목록을 최근 90일(최대 3,000건)까지 읽습니다",
+          "내 닉네임으로 쓴 글만 골라 제목·게시판·날짜·조회·댓글·좋아요를 남깁니다",
+          "화면에서 글마다 A·B를 표시하면 묶음별 평균이 계산됩니다"
+        ],
+        "done": "현황판 → 추진 과제에서 봅니다. 30초쯤 걸립니다.",
+        "examples": [
+          {
+            "label": "지금 확인",
+            "text": "꼬리별 관측소 내 글 반응 확인해줘"
+          },
+          {
+            "label": "정기 예약",
+            "text": "매일 오전 9시 20분에 꼬리별 관측소 내 글 반응 확인해줘"
+          }
+        ]
+      }
+    ],
+    "teams": [
+      {
+        "dept": "care",
+        "intro": "담당 상담사 관리를 맡는 팀입니다. 매달 상담사에게 보내는 활동 리포트 메일을 준비하고 보내며, 관리 현황과 코칭 팁 전달·적용 여부를 정리합니다.",
+        "can": [
+          "월간 상담사 활동 리포트 메일 준비(문안과 미리보기까지, 보내지 않음)",
+          "준비한 상담사 메일 발송(나에게 먼저 한 통, 전원, 일부 제외)",
+          "메일에 쓸 ERP 자료만 수집",
+          "관리 대상·단계별 관리 현황과 누락자 정리(대상 명부·컨택 원장을 주면)",
+          "코칭 팁 전달·적용 여부 표와 적용률 정리",
+          "상담사 공지 초안"
+        ],
+        "how": [
+          "메일은 두 번에 나눠 말합니다. 먼저 \"상담사 메일 준비해줘\"로 문안과 미리보기를 받고, 확인한 뒤 \"준비한 상담사 메일 보내줘\"라고 합니다.",
+          "처음에는 \"3명만 시험으로\"처럼 인원을 줄여 보면 빠릅니다.",
+          "보내기 직전에 받는 대상과 문안을 한 번 더 확인받습니다. 그 확인에 답해야 실제로 나갑니다."
+        ],
+        "prepare": [
+          "메일·자료 수집: 이 PC의 Aside 브라우저에서 ERP에 로그인돼 있어야 합니다",
+          "메일 발송: 설정 › 계정 연결에 회사 메일 계정",
+          "관리 현황·팁 적용률: 대상 명부, 컨택·공지 원장, 팁 전달 기록 파일(📎로 붙입니다)"
+        ],
+        "examples": [
+          {
+            "label": "메일 준비(시험 3명)",
+            "text": "이번 달 상담사 메일 [3]명만 시험으로 준비해줘"
+          },
+          {
+            "label": "메일 준비(전원)",
+            "text": "이번 달 상담사 메일 준비해줘"
+          },
+          {
+            "label": "나에게 먼저 한 통",
+            "text": "준비한 상담사 메일 중 한 통만 나한테 먼저 보내줘. 주소는 [내 메일 주소]"
+          },
+          {
+            "label": "준비한 메일 발송",
+            "text": "준비한 상담사 메일 보내줘"
+          },
+          {
+            "label": "관리 현황 정리",
+            "text": "첨부한 대상 명부와 컨택 원장으로 [기간] 관리 현황과 누락자 목록을 정리해줘"
+          }
+        ],
+        "notes": [
+          "대상은 파트너 1~6단계 상담사이고 0단계는 빠집니다.",
+          "같은 달에 이미 보낸 상담사에게는 다시 보내지 않습니다.",
+          "\"ERP 로그인이 필요합니다\"가 나오면 Aside에서 ERP에 로그인한 뒤 그 방에 \"이어서 진행해줘\"라고 답하면 됩니다.",
+          "메일에 고객 이름·연락처와 다른 상담사 정보는 넣지 않습니다."
+        ]
+      },
+      {
+        "dept": "policy",
+        "intro": "홍카페 정책·약관·환불 규정·FAQ를 모아 둔 지식창고를 관리하고, 그 문서를 근거로 정책 질문에 답하는 팀입니다.",
+        "can": [
+          "정책·약관·환불 규정 질문에 근거 조항을 인용해 답하기",
+          "정책 문서의 이전 판과 달라진 점 정리",
+          "정책 지식창고 갱신(Notion 정책서의 현행판 받기)"
+        ],
+        "how": [
+          "궁금한 상황을 그대로 적으면 됩니다. \"근거 조항과 함께\"라고 하면 조항 번호와 원문을 붙여 줍니다.",
+          "답변은 결론 → 근거(문서명·버전·시행일·조항) → 확인 필요 순서로 옵니다.",
+          "지식이 오래됐다 싶으면 먼저 \"정책 지식 갱신해줘\"라고 합니다."
+        ],
+        "prepare": [
+          "정책 지식 갱신: 이 PC의 Claude에 Notion이 연결돼 있고 회사 Notion 접근 권한이 있어야 합니다"
+        ],
+        "examples": [
+          {
+            "label": "정책 질문",
+            "text": "[상황]일 때 [환불/이용/정산] 규정이 어떻게 되는지 근거 조항과 함께 알려줘"
+          },
+          {
+            "label": "개정 비교",
+            "text": "[정책 이름]이 이전 판과 무엇이 달라졌는지 정리해줘"
+          },
+          {
+            "label": "정책 지식 갱신",
+            "text": "홍카페정책부 정책자료담당이 정책 지식 갱신해줘"
+          }
+        ],
+        "notes": [
+          "문서에 없는 내용은 지어내지 않고 \"정책 문서에 없음\"이라고 답합니다.",
+          "해석이 갈리거나 법적 판단이 필요한 내용은 \"법무 확인 권장\"으로 표시합니다.",
+          "내부용 문서의 수치·계약 조건은 고객 안내·카페 글 같은 밖으로 나가는 글에 옮기지 않습니다."
+        ]
+      },
+      {
+        "dept": "asset",
+        "intro": "홍카페 상담사 공개 프로필(상세정보·판매상품·후기·통계)을 데이터로 모아 엑셀·구글 시트로 보관하고, 그 데이터로 분석·순위와 블로그 초안을 만드는 팀입니다.",
+        "can": [
+          "상담사 데이터 수집·갱신과 엑셀·시트 내보내기",
+          "상담사 데이터 분석과 순위·통계",
+          "블로그 소재 카드, 상담사 소개 글·고민별 큐레이션·주간 타로·상식 칼럼 초안"
+        ],
+        "how": [
+          "데이터가 필요한 일은 먼저 \"상담사 데이터 갱신해줘\"로 최신으로 맞춘 뒤 분석이나 초안을 맡깁니다.",
+          "블로그는 글 종류와 주제(또는 상담사 예명)를 함께 말합니다. 초안까지만 만들고 올리지는 않습니다."
+        ],
+        "prepare": [
+          "대표 PC에서만 되는 업무입니다(상담사 데이터 도구가 있는 PC)"
+        ],
+        "examples": [
+          {
+            "label": "데이터 갱신",
+            "text": "상담사데이터자산화부 데이터수집담당이 상담사 데이터 갱신해줘"
+          },
+          {
+            "label": "순위·분석",
+            "text": "[기준: 후기 수/평점/분야]으로 상담사 순위 [10]명을 뽑아 표로 정리해줘"
+          },
+          {
+            "label": "블로그 초안",
+            "text": "[주제 또는 상담사 예명]으로 [상담사 소개/고민별 큐레이션/주간 타로/상식 칼럼] 블로그 초안을 써줘"
+          }
+        ],
+        "notes": [
+          "공개 페이지만 읽습니다. 로그인·글쓰기·후기 작성 같은 동작은 하지 않습니다.",
+          "수집은 사이트 부담을 줄이려고 천천히 나눠서 돌아 시간이 걸립니다.",
+          "후기는 최근 7일 것만 받고, 작성자 닉네임은 모으지 않습니다.",
+          "영상·숏폼은 상담사영상부에 맡깁니다."
+        ]
+      },
+      {
+        "dept": "community",
+        "intro": "꼬리별 관측소 카페를 운영하는 팀입니다. 게시글·댓글을 준비해 올리고, 반응과 상담사 가입 전환, 펫 관련 프로그램을 조사합니다.",
+        "can": [
+          "꼬리별 관측소 글(수다방 숏츠 소개·핫플레이스 장소 소개)과 댓글 올리기",
+          "게시글·댓글 초안만 만들기",
+          "운영 계획과 반응 분석, 상담사 가입 전환 정리",
+          "펫타로 등 펫 관련 프로그램 조사"
+        ],
+        "how": [
+          "글과 댓글은 개수를 함께 말합니다. 예: \"글 1개 댓글 2개 올려줘\"",
+          "올리지 않고 초안만 보고 싶으면 \"초안만\"이라고 말합니다.",
+          "올리기 직전에 한 번 확인받습니다. 그 확인에 답해야 실제로 게시됩니다."
+        ],
+        "prepare": [
+          "게시: 설정 › 계정 연결의 카페 계정 또는 Aside 브라우저의 카페 로그인"
+        ],
+        "examples": [
+          {
+            "label": "글·댓글 올리기",
+            "text": "꼬리별 관측소에 글 [1]개 댓글 [2]개 올려줘"
+          },
+          {
+            "label": "초안만",
+            "text": "꼬리별 관측소 [수다방 숏츠 소개/핫플레이스] 글 초안만 [2]개 써줘. 올리지는 마"
+          },
+          {
+            "label": "프로그램 조사",
+            "text": "[펫타로/천도제 등] 관련 프로그램을 조사해서 우리가 해 볼 만한 것을 정리해줘"
+          }
+        ],
+        "notes": [
+          "이미 소개한 영상·장소는 장부로 관리해 다시 쓰지 않습니다.",
+          "게시 결과를 알 수 없게 끊기면 다시 올리지 않고 '발송 결과 확인'에 올라옵니다.",
+          "글·댓글은 품질검수를 거친 뒤 올라갑니다."
+        ]
+      },
+      {
+        "dept": "profile",
+        "intro": "상담사가 처음 보낸 파일(워드)로 「상담사 프로필 소개서」 워드와 분야별 프로필 카드 PPT를 만드는 팀입니다.",
+        "can": [
+          "프로필 소개서 워드 만들기",
+          "프로필 카드 PPT 만들기",
+          "원문과 사실·연락처 대조 검수",
+          "만든 프로필의 문구 고치기"
+        ],
+        "how": [
+          "상담사가 보낸 원본 파일을 📎로 붙이고 \"프로필 만들어줘\"라고 하면 워드 → PPT → 검수 순서로 진행합니다.",
+          "고칠 곳은 끝난 뒤 같은 방에서 이어서 말하면 됩니다."
+        ],
+        "prepare": [
+          "필수: 상담사가 보낸 원본 파일",
+          "선택: 예명과 분야"
+        ],
+        "examples": [
+          {
+            "label": "프로필 만들기",
+            "text": "첨부한 파일로 [예명] 상담사 프로필 소개서 워드와 PPT를 만들어줘"
+          },
+          {
+            "label": "워드만",
+            "text": "첨부한 파일로 [예명] 상담사 프로필 소개서 워드만 만들어줘"
+          },
+          {
+            "label": "문구 고치기",
+            "text": "[예명] 프로필의 [칸 이름]을 [원하는 방향]으로 고쳐줘"
+          }
+        ],
+        "notes": [
+          "상담사가 쓴 정보와 문장을 최대한 그대로 씁니다. 원문에 없는 경력·호칭·수식어는 더하지 않습니다.",
+          "원문에 없는 사실은 쓰지 않고 '확인 필요'로 알려 줍니다.",
+          "연락처·계좌는 워드에만 원문 그대로 넣고, 보고에는 옮겨 적지 않습니다."
+        ]
+      },
+      {
+        "dept": "video",
+        "intro": "홍카페 상담사 소개 숏폼과 모음 영상(예: 상담사 TOP 10)의 시안을 기획하고 만드는 팀입니다. 진행은 마스코트 볼콩이가 맡습니다.",
+        "can": [
+          "상담사 소개 숏폼(15~30초) 시안",
+          "모음 영상(TOP 10 등) 시안",
+          "기획·대본·장면표",
+          "볼콩이 새 자세·표정·팻말"
+        ],
+        "how": [
+          "영상 종류(숏폼/모음)와 대상 상담사나 주제를 말합니다.",
+          "순위·선정이 필요한 모음 영상은 상담사 데이터를 근거로 뽑습니다. 데이터가 오래됐으면 상담사데이터자산화부에 먼저 갱신을 맡깁니다."
+        ],
+        "prepare": [
+          "대표 PC에서만 되는 업무입니다(상담사 데이터와 영상 도구가 있는 PC)"
+        ],
+        "examples": [
+          {
+            "label": "숏폼 시안",
+            "text": "[상담사 예명] 소개 숏폼 영상 시안을 만들어줘"
+          },
+          {
+            "label": "모음 영상",
+            "text": "[분야] 상담사 TOP [10] 모음 영상 시안을 만들어줘"
+          },
+          {
+            "label": "기획만",
+            "text": "[주제] 영상의 기획과 대본·장면표만 먼저 써줘"
+          }
+        ],
+        "notes": [
+          "시안까지 만듭니다. 유튜브 등에 올리지는 않습니다.",
+          "모음 영상은 구간이 많아 몇 분 걸립니다.",
+          "선정 기준과 수집 기준일은 화면이 아니라 설명 글과 보고에 적습니다."
+        ]
+      },
+      {
+        "dept": "aitrend",
+        "intro": "Anthropic·OpenAI·Google 등 주요 AI 회사의 발표와 모델 동향을 조사하고, 우리 서비스에 적용할 점을 붙여 브리핑하는 팀입니다.",
+        "can": [
+          "AI 동향 브리핑(일일·주간)",
+          "모델 출시·업데이트, 가격·요금제, 새 기능·API 조사",
+          "벤치마크·가격 비교",
+          "우리 서비스(홍카페·꼬리별 관측소·AI Office)에 적용할 신기술 검토"
+        ],
+        "how": [
+          "기간과 특히 보고 싶은 회사·주제를 말하면 됩니다. 말하지 않으면 주요 회사를 지난 브리핑과 같은 범위로 봅니다.",
+          "매일 받고 싶으면 설정 › 예약 업무에 등록합니다."
+        ],
+        "examples": [
+          {
+            "label": "오늘 브리핑",
+            "text": "오늘 AI 동향을 조사해서 우리 서비스에 적용할 점과 함께 브리핑해줘"
+          },
+          {
+            "label": "특정 주제",
+            "text": "[회사 또는 모델]의 최근 [업데이트/가격 변경]을 조사해서 정리해줘"
+          },
+          {
+            "label": "비교",
+            "text": "[모델 A]와 [모델 B]의 가격과 성능을 출처와 함께 비교해줘"
+          }
+        ],
+        "notes": [
+          "공식 블로그·릴리스 노트·가격표를 1차 출처로 쓰고, 항목마다 발표일·출처·확인 날짜를 답니다.",
+          "출처에서 확인하지 못한 수치는 만들지 않고 \"미확인\"으로 둡니다. 루머는 확정 발표와 구분합니다.",
+          "새 소식이 없는 날은 억지로 채우지 않고 \"특이사항 없음\"으로 보고합니다."
+        ]
+      },
+      {
+        "dept": "operations",
+        "intro": "AI 직원들이 끝낸 업무를 스스로 평가해, 다음에 더 잘하도록 개선 노트와 지침 수정안을 만드는 팀입니다. 사람에 대한 인사 평가가 아닙니다.",
+        "can": [
+          "끝난 업무 평가(요청 충족·정확성·진행 절차·효율·전달 품질)",
+          "반려·재작업이 왜 생겼는지 원인 정리",
+          "개선 노트와 지침 수정안 작성"
+        ],
+        "how": [
+          "\"끝난 업무 평가해줘\"라고 하면 마지막 평가 이후 끝난 업무를 봅니다(한 번에 최근 10건까지).",
+          "특정 업무나 기간을 짚어서 맡길 수도 있습니다."
+        ],
+        "examples": [
+          {
+            "label": "평가 맡기기",
+            "text": "끝난 업무를 평가해서 개선 노트를 써줘"
+          },
+          {
+            "label": "기간 지정",
+            "text": "[기간]에 끝난 업무를 평가해서 반복된 문제와 지침 수정안을 정리해줘"
+          }
+        ],
+        "notes": [
+          "마지막 평가 뒤 2일이 지나지 않았거나 새로 끝난 업무가 없으면 평가를 건너뛰고 그 사유만 알려 줍니다.",
+          "지침은 스스로 바꾸지 않고 수정안만 제안합니다. 반영은 대표님이 정합니다."
+        ]
+      },
+      {
+        "dept": "quality",
+        "intro": "다른 팀이 만든 결과물이 요구를 채웠는지, 수치·근거·개인정보에 문제가 없는지 검수하는 팀입니다. 밖으로 나가는 업무에는 자동으로 참여합니다.",
+        "can": [
+          "이미 만든 문서·문안의 검수(요구 충족, 수치, 출처, 중복, 개인정보)",
+          "앞서 끝낸 업무의 결과 다시 검수"
+        ],
+        "how": [
+          "평소에는 따로 부를 필요가 없습니다. 메일·글처럼 밖으로 나가는 업무는 맡길 때 알아서 검수를 거칩니다.",
+          "따로 다시 보고 싶을 때만 파일을 붙이거나 끝난 대화에서 \"검수해줘\"라고 합니다."
+        ],
+        "examples": [
+          {
+            "label": "검수 맡기기",
+            "text": "첨부한 [문서]가 [기준]을 채웠는지 검수해줘"
+          }
+        ],
+        "notes": [
+          "검수 결과는 PASS / FIX / BLOCK으로 옵니다. 원본은 고치지 않고 의견만 씁니다.",
+          "사실·수치 오류, 근거 없는 주장, 개인정보, 규칙 위반만 고칠 점으로 냅니다. 문체 취향은 참고로만 적습니다.",
+          "더 엄격한 전문 검증(독립검증실)은 지시에 \"검증해서\"라고 적으면 붙습니다."
+        ]
+      },
+      {
+        "dept": "ad-ops",
+        "intro": "상담사 광고(메인 배너) 명단을 편성하는 팀입니다. 아테나 정산과 광고 기록 시트를 읽어 그린·퍼플 전화·채팅 배너 16종의 주차별 명단 초안을 만들고, 확정한 초안을 시트에 넣습니다.",
+        "can": [
+          "다음 주 광고 선정 초안(엑셀). 필요하면 4주도 가능",
+          "초안에서 누가 왜 우선됐는지 설명",
+          "선정 기준(정원·주기·정렬 순서) 변경과 다시 계산",
+          "검토한 초안을 최종 확정(AI 오피스 안의 확정 기록에만 남김, 구글 시트는 건드리지 않음)",
+          "특정 상담사를 그 주에 넣기·기간을 정해 빼기·먼저 뽑히게 하기",
+          "특정 상담사만 재노출 주기를 다르게(더 빠르게) 하기",
+          "광고 희망 등록"
+        ],
+        "how": [
+          "먼저 \"다음 주 광고 선정 초안을 만들어줘\"로 초안을 받습니다. 이때는 아무것도 확정되지 않습니다.",
+          "초안을 보고 고칠 것이 있으면 같은 대화에 이어서 말합니다.",
+          "확정할 때는 초안 ID를 적어 \"초안 AD-… 최종 확정해줘\"라고 합니다. ID가 없으면 확정하지 않습니다. 확정 명단은 AI 오피스 안에만 남고 구글 시트에는 넣지 않습니다.",
+          "사람을 넣거나 뺄 때는 닉네임과 주(또는 기간)를 말하면 됩니다. 이미 받은 초안에 반영하려면 \"다시 뽑아줘\"를 붙입니다."
+        ],
+        "prepare": [
+          "이 PC의 Aside 브라우저에서 아테나(관리 프로그램)에 로그인",
+          "Aside 브라우저의 구글 계정이 광고 기록 시트를 볼 수 있어야 합니다(읽기만 합니다)"
+        ],
+        "examples": [
+          {
+            "label": "다음 주 초안",
+            "text": "다음 주 광고 선정 초안을 만들어줘"
+          },
+          {
+            "label": "주 지정",
+            "text": "[12월 14일] 주 광고 선정 초안 만들어줘"
+          },
+          {
+            "label": "전체 확정",
+            "text": "초안 [AD-20261207-4W-XXXXXX] 최종 확정해줘"
+          },
+          {
+            "label": "1주차만",
+            "text": "초안 [AD-20261207-4W-XXXXXX]의 1주차만 최종 확정해줘"
+          },
+          {
+            "label": "빼고 다시 뽑기",
+            "text": "[닉네임]은 [12월 7일]부터 [12월 28일]까지 광고에서 빼고 초안 다시 뽑아줘"
+          },
+          {
+            "label": "그 주에 넣기",
+            "text": "[닉네임]을 [12월 7일] 주 [전화 메인]에 넣어줘"
+          },
+          {
+            "label": "주기 빠르게",
+            "text": "[닉네임]은 [전화 메인] 주기를 [2]주로 해줘"
+          }
+        ]
+      },
+      {
+        "dept": "athena",
+        "intro": "아테나에서 내 담당 상담사 중 지금 챙겨야 할 사람을 정해진 시각에 확인해 현황판에 올리는 팀입니다. 보고서 대신 현황판 한 화면으로 봅니다.",
+        "can": [
+          "이번 주 배정 상담사 확인",
+          "파트너 계약 검토중 상담사 확인",
+          "대기 상태 포스팅 확인",
+          "홍멘토 멘토·멘티 신청 확인",
+          "1:1 문의·후기 규정 점검(매일)",
+          "인센티브 지급 대상 확인(매달 15일)",
+          "규정 점검 단어·기간 변경",
+          "매출 일·월 비교 화면 갱신(매일)",
+          "담당 상담사 한 명씩 보기(실적·추이·챙길 것·광고 이력)",
+          "승급·강등 예정과 신고 대기 확인, 상담사별 단계 진행·노출 점수·통화 품질·최근 메모",
+          "오늘 면접이 잡힌 지원자와 면접에 들어가는 담당자 확인(면접 배정 시트)"
+        ],
+        "how": [
+          "평소에는 예약한 시각(매일 09:10 매출, 월·수·금 10:30, 매일 15:00, 매달 15일 11:30)에 알아서 확인합니다.",
+          "바로 보고 싶으면 현황판의 \"지금 확인\"을 누르거나 \"아테나 주요사항 확인해줘\"·\"아테나 1:1 문의·후기 규정 점검해줘\"라고 합니다.",
+          "아테나에서는 읽기만 하고 아무것도 바꾸지 않습니다."
+        ],
+        "prepare": [
+          "이 PC의 Aside 브라우저에서 아테나(관리 프로그램)에 로그인",
+          "현황판 화면에서 담당자 이름(본인) 저장",
+          "상담사 화면을 쓰려면 Aside 브라우저에서 ERP에도 로그인"
+        ],
+        "examples": [
+          {
+            "label": "지금 확인",
+            "text": "아테나 주요사항 확인해줘"
+          },
+          {
+            "label": "지금 점검",
+            "text": "아테나 1:1 문의·후기 규정 점검해줘"
+          },
+          {
+            "label": "지금 확인",
+            "text": "아테나 인센티브 지급 대상 확인해줘"
+          },
+          {
+            "label": "지금 확인",
+            "text": "상담사 현황 갱신해줘"
+          },
+          {
+            "label": "지금 확인",
+            "text": "아테나 단계·신고 확인해줘"
+          },
+          {
+            "label": "지금 확인",
+            "text": "금일 면접 상담사 확인해줘"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "task",
+        "pause",
+        "resume",
+        "clear_history",
+        "follow_up"
+      ]
+    },
+    "kindEvidence": {
+      "type": "string"
+    },
+    "externalActions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "mail",
+              "post",
+              "comment",
+              "web"
+            ]
+          },
+          "evidence": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "delegated": {
+      "type": "boolean"
+    },
+    "delegatedEvidence": {
+      "type": "string"
+    },
+    "standing": {
+      "type": "string",
+      "enum": [
+        "none",
+        "until_stop",
+        "duration",
+        "deadline"
+      ]
+    },
+    "standingEvidence": {
+      "type": "string"
+    },
+    "durationMinutes": {
+      "type": "integer"
+    },
+    "deadline": {
+      "type": "string"
+    },
+    "intervalMinutes": {
+      "type": "integer"
+    },
+    "scheduleTime": {
+      "type": "string"
+    },
+    "scheduleDate": {
+      "type": "string"
+    },
+    "scheduleTimes": {
+      "type": "integer"
+    },
+    "scheduleEvidence": {
+      "type": "string"
+    },
+    "outputDir": {
+      "type": "string"
+    },
+    "outputDirEvidence": {
+      "type": "string"
+    },
+    "quick": {
+      "type": "boolean"
+    },
+    "quickAgent": {
+      "type": "string"
+    },
+    "quickEdit": {
+      "type": "boolean"
+    },
+    "quickEditFile": {
+      "type": "string"
+    },
+    "followUpRun": {
+      "type": "string"
+    },
+    "recipe": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "kindEvidence",
+    "externalActions",
+    "delegated",
+    "delegatedEvidence",
+    "standing",
+    "standingEvidence",
+    "durationMinutes",
+    "deadline",
+    "intervalMinutes",
+    "scheduleTime",
+    "scheduleDate",
+    "scheduleTimes",
+    "scheduleEvidence",
+    "outputDir",
+    "outputDirEvidence",
+    "quick",
+    "quickAgent",
+    "quickEdit",
+    "quickEditFile",
+    "followUpRun",
+    "recipe"
+  ],
+  "additionalProperties": false
+}
