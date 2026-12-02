@@ -786,6 +786,8 @@ export function createRunner({ root, onChange, judge = null, followUp = null, re
           maxParallel: maxConcurrent, resume: spec.resumeOrchestration, onDecision: () => { spec.needsDecision = true; }, outbound, notes: entry.notes, engineOf, platform });
       } catch (err) {
         status = controller.signal.aborted ? 'stopped' : 'failed';
+        // 예상하지 못한 실패는 원인 위치를 서버 기록에 남긴다(대표에게 보이는 답변에는 넣지 않는다)
+        if (!controller.signal.aborted) console.error(`[run ${run.id}] ${redact(String(err?.stack || err)).slice(0, 2000)}`);
         text = controller.signal.aborted ? '사용자가 업무 진행을 중지했습니다. 이어서 재개할 수 있습니다.' : redact(err.message);
       } finally {
         releaseAwake?.();

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createRunner } from '../dashboard/runner.mjs';
-import { resolveCommand } from '../lib/cli.mjs';
+import { quoteForCmd, resolveCommand } from '../lib/cli.mjs';
 
 function makeRoot({ departments = [], roster = [] } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'office-runner-'));
@@ -218,7 +218,9 @@ test('codex 엔진 직원: codex exec --json -s read-only, 기본 모델·강도
   const env = process.env;
   const model = env.OFFICE_CODEX_MODEL || 'gpt-6.1-sol';
   const effort = env.OFFICE_CODEX_EFFORT || 'max';
-  assert.deepEqual(args, [...cmd.prefixArgs, 'exec', '--json', '--skip-git-repo-check', '-s', 'read-only', '-C', root, '-m', model, '-c', `model_reasoning_effort="${effort}"`, '-']);
+  // Windows에서 codex가 .cmd(npm 전역 설치)이면 셸을 거치므로 인자에 따옴표 처리가 붙는다
+  const shown = (list) => cmd.shell ? list.map(quoteForCmd) : list;
+  assert.deepEqual(args, shown([...cmd.prefixArgs, 'exec', '--json', '--skip-git-repo-check', '-s', 'read-only', '-C', root, '-m', model, '-c', `model_reasoning_effort="${effort}"`, '-']));
   await tick();
   assert.match(child.input, /숫자를 다시 계산한다\./);
   // codex-review.mjs 와 같은 공통 검토 기준·VERDICT 형식에 요청을 붙인다

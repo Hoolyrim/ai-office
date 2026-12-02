@@ -163,3 +163,20 @@ test('절차의 {{nick}} 자리: 닉네임이 없으면 시작 전 점검 도구
   recipePlan(root, { id: 'cafe-write', task: 't', runCheck });
   assert.equal(ran, 1, '이미 고정된 닉네임이 있으면 다시 확인하지 않는다');
 });
+
+test('고정 절차: {{connection:web:<도메인>}}은 그 도메인을 여는 계정이 하나일 때만 채운다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'office-recipes-host-'));
+  try {
+    mkdirSync(join(root, 'org'), { recursive: true });
+    const stage = { id: 's1', title: '조회', dept: 'ads', agent: 'ads-1', inputs: [], dependsOn: [], output: 'outputs/{{task}}/ads/a.json', done: '읽는다', connection: '{{connection:web:admin.example.com}}', target: 'https://admin.example.com/list' };
+    writeFileSync(join(root, 'org', 'recipes.json'), JSON.stringify({ version: 1, recipes: [{ id: 'by-host', when: 'x', plan: { stages: [stage] } }, { id: 'any-web', when: 'x', plan: { stages: [{ ...stage, connection: '{{connection:web}}' }] } }] }));
+    const web = (id, hosts, status = 'connected') => ({ id, provider: 'web', status, hosts, startUrl: `https://${hosts[0]}/` });
+    const connections = [web('admin', ['admin.example.com']), web('erp', ['erp.example.com']), web('old', ['admin.example.com'], 'needs_login')];
+    assert.equal(recipePlan(root, { id: 'by-host', task: 't', connections }).plan.stages[0].connection, 'admin');
+    // 일반 웹사이트 계정이 여럿이면 도메인 없는 자리 표시는 쓰지 못한다
+    assert.match(recipePlan(root, { id: 'any-web', task: 't', connections }).reason, /연결된 web 계정이 여럿/);
+    assert.match(recipePlan(root, { id: 'by-host', task: 't', connections: [connections[1]] }).reason, /admin\.example\.com을\(를\) 여는 web 계정이 없습니다/);
+    assert.match(recipePlan(root, { id: 'by-host', task: 't', connections: [...connections, web('admin2', ['example.com'])] }).reason, /계정이 여럿/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+

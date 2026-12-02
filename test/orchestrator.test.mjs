@@ -87,7 +87,10 @@ function fixture(t, options = {}) {
           ? { id: 'publish', action: 'post', service: 'naver_cafe', connection: '', agent: 'dev-1', target: 'https://cafe.naver.com/f-e/cafes/1/menus/2', recipients: [], subject: '자료', content: 'b' }
           : { id: 'publish', action: 'post', service: 'naver_blog', connection: '', agent: 'dev-1', target: 'https://blog.naver.com/fixture', recipients: [], subject: '자료', content: 'b' }];
         if (options.siteStage) Object.assign(plan.stages[0], { connection: 'erp-1', target: 'https://erp.example.com/erp' });
-        if (options.webPublication) plan.publications = [{ id: 'upload', action: 'web', service: 'web', connection: 'erp-1', agent: 'dev-1', target: 'https://erp.example.com/erp/proposal-pages', recipients: [], subject: '', content: '', instructions: '업체 ai-office-test를 추가하고 HTML을 업로드한다', files: ['b'] }];
+        if (options.collectStage) Object.assign(plan.stages[0], { connection: 'erp-1', target: 'https://erp.example.com/erp', done: '[자동 조회: fixture-collector] 정해진 절차가 목록을 읽는다' });
+        if (options.checkedStage) plan.stages[1].done = '[자동 검사: hongcafe-list-titles] 타이틀을 쓴다';
+        if (options.recordStage) plan.stages[1].done = '[자동 기록: fixture-recorder] 정해진 절차가 시트에 적는다';
+        if (options.webPublication) plan.publications = [{ id: 'upload', action: 'web', service: 'web', connection: 'erp-1', agent: 'dev-1', target: 'https://erp.example.com/erp/proposal-pages', recipients: [], subject: '', content: '', instructions: '업체 ai-office-test를 추가하고 HTML을 업로드한다', files: ['b'], ...(options.webAttachments ? { attachments: options.webAttachments } : {}) }];
         if (options.independent) plan.stages.push(stage('c', 'dev', 'dev-1', []));
         if (options.relativePaths) for (const stage of plan.stages) stage.output = `${stage.dept}/${stage.agent}-${stage.id}.txt`;
         if (counts.plan <= (options.invalidPlans || 0)) plan.stages[0].agent = 'missing';
@@ -198,7 +201,8 @@ test('비서실장 기본 Codex sol 6.1 max: 직원 배정·검토·사용자 �
   const staff = f.calls.find((c) => c.kind === 'a');
   assert.equal(staff.args[staff.args.indexOf('-s') + 1], 'workspace-write');
   assert.equal(staff.args[staff.args.indexOf('-m') + 1], 'gpt-6-luna');
-  assert.ok(staff.args.includes('model_reasoning_effort="medium"'));
+  // Windows에서 codex가 .cmd이면 셸용 따옴표가 덧붙으므로 따옴표를 빼고 비교한다
+  assert.ok(staff.args.some((arg) => arg.replace(/"/g, '') === 'model_reasoning_effort=medium'));
   for (const call of f.calls.filter((c) => ['plan', 'review', 'reviewer'].includes(c.kind))) assert.equal(call.args[call.args.indexOf('-s') + 1], 'read-only');
   const events = readFileSync(join(f.root, '.office/events.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
   assert.ok(events.some((e) => e.kind === 'flow.cooperate'));
@@ -501,6 +505,55 @@ test('한 단계가 결정을 기다려도 독립 업무는 완료하고 의존 
   assert.equal(loadTasks(f.root)[0].status, 'done');
 });
 
+
+test('정해진 조회 절차(자동 조회) 단계는 직원을 부르지 않고 실행기가 읽어 산출물을 쓰며, 읽지 못하면 사유를 대표에게 묻는다', async (t) => {
+  const collects = [];
+  let fail = true;
+  const outbound = { connections: () => [{ id: 'erp-1', label: 'ERP', provider: 'web', status: 'connected' }], async deliver() { throw new Error('no'); },
+    async browse() { throw new Error('직원 조회로 실행하면 안 된다'); },
+    async collect(args) {
+      collects.push(args);
+      if (fail) { fail = false; throw Object.assign(new Error('[관리자 목록] 관리자 화면의 로그인이 풀렸습니다.'), { code: 'BROWSER_ACTION' }); }
+      writeFileSync(args.output, '정해진 절차가 읽은 목록');
+      return { summary: '목록 3건을 읽었습니다.' };
+    } };
+  const f = fixture(t, { collectStage: true, outbound });
+  const first = f.runner.start({ prompt: 'ERP 목록으로 명단을 뽑아 줘' });
+  assert.equal((await f.final(first)).needsReply, true);
+  assert.match(f.runner.result(first.id).text, /관리자 화면의 로그인이 풀렸습니다/);
+  const second = f.runner.reply(first.id, { prompt: '로그인했어, 이어서 진행' });
+  await f.final(second);
+  assert.equal(loadTasks(f.root)[0].status, 'done', f.runner.result(second.id).text);
+  // 조회 단계(a)는 직원 호출 없이 끝나고, 다음 단계(b)만 직원이 실행한다
+  assert.equal(f.counts.a, 0); assert.equal(f.counts.b, 1);
+  assert.deepEqual(collects.map((c) => [c.collector, c.connection, c.target]), [['fixture-collector', 'erp-1', 'https://erp.example.com/erp'], ['fixture-collector', 'erp-1', 'https://erp.example.com/erp']]);
+  assert.match(collects[0].request, /ERP 목록으로 명단을 뽑아 줘/);
+  assert.equal(readFileSync(collects[1].output, 'utf8'), '정해진 절차가 읽은 목록');
+});
+
+test('정해진 기록 절차(자동 기록) 단계는 직원을 부르지 않고 실행기가 앞 단계 결과를 기록한다', async (t) => {
+  const records = [];
+  const outbound = { connections: () => [], async deliver() { throw new Error('no'); },
+    async record(args) { records.push(args); writeFileSync(args.output, '기록 완료 5줄'); return { summary: '선정 시트 기록 완료' }; } };
+  const f = fixture(t, { recordStage: true, outbound });
+  const run = f.runner.start({ prompt: '마케팅부 조사 후 개발부가 시트에 기록' });
+  await f.final(run);
+  assert.equal(loadTasks(f.root)[0].status, 'done', f.runner.result(run.id).text);
+  assert.equal(f.counts.a, 1); assert.equal(f.counts.b, 0);
+  assert.equal(records[0].recorder, 'fixture-recorder');
+  // 앞 단계의 산출물이 전체 경로로 넘어온다
+  assert.match(records[0].inputs[0], /research-1-a\.txt$/); assert.ok(existsSync(records[0].inputs[0]));
+});
+
+test('정해진 검사(자동 검사) 단계는 고칠 점이 있으면 한 번 다시 시키고, 다시 해도 남으면 산출물 검사 실패로 멈춘다', async (t) => {
+  // 리스트배너 타이틀 검사는 입력에서 선정 결과 파일을 찾는다. 이 견본에는 없으므로 두 번 모두 걸린다
+  const f = fixture(t, { checkedStage: true });
+  const run = f.runner.start({ prompt: '마케팅부 조사 후 개발부 문서 작성' });
+  await f.final(run);
+  assert.equal(f.counts.b, 2);
+  assert.match(f.calls.filter((c) => c.kind === 'b').at(-1).input, /자동 검사에서 고칠 점이 나왔습니다: 입력에서 리스트배너 선정 결과 파일을 찾지 못했습니다/);
+  assert.notEqual(loadTasks(f.root)[0].status, 'done');
+});
 
 test('사이트 조회 단계는 연결 계정 브라우저(쓰기 가능)로 실행하고 연결 문제는 대표에게 묻는다', async (t) => {
   const browses = [];
@@ -968,6 +1021,34 @@ test('일반 웹사이트 업무: "하지 마"면 실행하지 않고, 위임 �
   const third = f.runner.start({ prompt: '자료를 정리해 HTML로 만들고 ERP 제휴 제안 페이지에 업로드해 줘. 끝까지 자동으로 해' });
   const done = await f.final(third);
   assert.equal(done.needsReply, false);
+  assert.equal(calls.length, 1);
+});
+
+test('일반 웹사이트 업무: 대표가 적은 폴더의 원본 파일을 첨부로 넘기고, 적지 않은 폴더는 단계 실행 전에 묻는다', async (t) => {
+  const calls = [];
+  const outbound = { connections: () => [{ id: 'erp-1', label: 'ERP', provider: 'web', status: 'connected' }], async deliver(args) { calls.push(args); return { status: 'confirmed', summary: '완료' }; } };
+  const put = (root, ...parts) => { const file = join(root, ...parts); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, 'x'); return file; };
+  const f = fixture(t, { webPublication: true, webAttachments: ['보관함/광고등록/배너/images'], outbound });
+  for (const name of ['2.png', '10.png', '1.png']) put(f.root, '보관함', '광고등록', '배너', 'images', name);
+  put(f.root, '보관함', '광고등록', '배너', 'list.xlsx');
+  // 위임이 없으면 실행 전 확인 목록에 올릴 파일 이름이 보인다
+  const asked = f.runner.start({ prompt: '보관함/광고등록/배너 자료로 ERP 제휴 제안 페이지에 배너를 업로드해 줘' });
+  assert.equal((await f.final(asked)).needsReply, true);
+  assert.match(f.runner.result(asked.id).text, /\(첨부: [^)]*1\.png, 2\.png, 10\.png\)/);
+  assert.equal(calls.length, 0);
+  const go = f.runner.reply(asked.id, { prompt: '진행' });
+  assert.equal((await f.final(go)).needsReply, false);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].files.map((file) => file.name).slice(-3), ['1.png', '2.png', '10.png'], '단계 산출물 뒤에 원본 파일이 이름순으로 붙는다');
+  assert.ok(calls[0].files.slice(-3).every((file) => file.path.includes('images')));
+  assert.ok(f.calls.some((call) => call.kind === 'plan' && call.input.includes('web 항목의 attachments에 폴더·파일 경로')), '계획 지시에 웹 첨부 안내가 있다');
+  // 대표가 적지 않은 폴더를 계획이 넣으면 조사·작성 전에 묻고 실행하지 않는다
+  const other = fixture(t, { webPublication: true, webAttachments: ['보관함/정산'], outbound });
+  put(other.root, '보관함', '정산', '단가표.xlsx'); put(other.root, '보관함', '광고등록', '배너', 'a.png');
+  const denied = other.runner.start({ prompt: '보관함/광고등록/배너 자료로 ERP 제휴 제안 페이지에 배너를 업로드해 줘. 끝까지 자동으로 해' });
+  assert.equal((await other.final(denied)).needsReply, true);
+  assert.match(other.runner.result(denied.id).text, /웹사이트 작업에 올릴 파일을 확인해 주세요[\s\S]*대표 지시문에 없는 폴더·파일/);
+  assert.equal(other.counts.a || 0, 0, '확인 전에는 단계를 실행하지 않는다');
   assert.equal(calls.length, 1);
 });
 

@@ -93,8 +93,12 @@ test('사이트 조회 단계는 연결 계정과 시작 주소가 함께 있어
 test('일반 웹사이트 업무는 연결 계정·시작 주소·지침과 계획 단계 첨부만 허용한다', () => {
   const web = (fields = {}) => ({ id: 'upload', action: 'web', service: 'web', connection: 'erp-1', agent: 'dev-2', target: 'https://erp.example.com/erp/proposal-pages',
     recipients: [], subject: '', content: '', instructions: 'HTML을 업로드한다', files: ['s2'], ...fields });
-  for (const item of [web(), web({ files: [] }), web({ files: [`outputs/${TASK}/dev/index.html`] }), web({ target: 'http://localhost:3000/erp/proposal-pages' })])
+  // 대표가 준 원본(배너 이미지 등)은 attachments에 폴더·파일 경로로 적는다(실제 파일과 대표 원문 근거는 실행기가 확인)
+  for (const item of [web(), web({ files: [] }), web({ files: [`outputs/${TASK}/dev/index.html`] }), web({ target: 'http://localhost:3000/erp/proposal-pages' }),
+    web({ files: [], attachments: ['보관함/광고등록/배너/images'] })])
     assert.equal(check({ ...goodPlan(), publications: [item] }).ok, true, JSON.stringify(item));
+  for (const attachments of [Array.from({ length: 11 }, (_, i) => `보관함/배너/${i}`), [' '], 'images'])
+    assert.ok(check({ ...goodPlan(), publications: [web({ attachments })] }).errors.some((e) => e.includes('attachments')), JSON.stringify(attachments));
   for (const [item, message] of [[web({ instructions: ' ' }), 'instructions'], [web({ files: ['../../비밀.txt'] }), '첨부'], [web({ files: ['brief.md'] }), '첨부'],
     [web({ target: 'http://erp.example.com/' }), '시작 주소'], [web({ service: 'naver_blog' }), '시작 주소'], [web({ agent: 'dev-3' }), '근무중']]) {
     const result = check({ ...goodPlan(), publications: [item] });

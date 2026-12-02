@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRunner, looksLikeQuestion, SESSION_PATTERN } from '../dashboard/runner.mjs';
 import { buildState } from '../dashboard/state.mjs';
-import { resolveCommand } from '../lib/cli.mjs';
+import { quoteForCmd, resolveCommand } from '../lib/cli.mjs';
 import { latestNeedsReply, parseMarkdown, threadOf } from '../dashboard/public/app.js';
 
 const POSIX = process.platform !== 'win32';
@@ -204,7 +204,9 @@ test('reply(codex): codex exec -s read-only -C <root> resume --json … <thread_
   const cmd = resolveCommand('codex', 'CODEX_BIN');
   const model = process.env.OFFICE_CODEX_MODEL || 'gpt-6.1-sol';
   const effort = process.env.OFFICE_CODEX_EFFORT || 'max';
-  assert.deepEqual(calls[1].args, [...cmd.prefixArgs, 'exec', '--skip-git-repo-check', '-s', 'read-only', '-C', root, 'resume', '--json', '-m', model, '-c', `model_reasoning_effort="${effort}"`, TID, '-']);
+  // Windows에서 codex가 .cmd(npm 전역 설치)이면 셸을 거치므로 인자에 따옴표 처리가 붙는다
+  const shown = (list) => cmd.shell ? list.map(quoteForCmd) : list;
+  assert.deepEqual(calls[1].args, shown([...cmd.prefixArgs, 'exec', '--skip-git-repo-check', '-s', 'read-only', '-C', root, 'resume', '--json', '-m', model, '-c', `model_reasoning_effort="${effort}"`, TID, '-']));
   await tick();
   assert.equal(calls[1].child.input, 'ledger.xlsx 입니다');
   calls[1].child.finish(0);

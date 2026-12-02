@@ -1,0 +1,124 @@
+{
+ "version": 1,
+ "note": "작업 공간 org/recipes.json의 recipes 배열에 넣어 쓴다. {{connection:web:hongcafe.peoplev.co.kr}}는 이 도메인을 여는 web 계정이 하나일 때 그 계정으로 채워진다. 명단은 리스트배너 선정(ads-list-banner-select)이 선정 시트에 적어 둔 것을 쓴다.",
+ "recipes": [
+  {
+   "id": "ads-list-banner-check",
+   "when": "광고자동화부의 리스트배너 등록 자료를 등록 전 확인(사전 확인)만 하라는 지시. 선정·화면 입력·등록·시험 입력을 하라는 말이 없어야 한다. 예: \"리스트배너 등록 전 확인해줘\", \"12.14~12.20 리스트배너 등록 자료 확인해줘\"",
+   "plan": {
+    "goal": "리스트배너 등록 전 확인",
+    "stages": [
+     {
+      "parallelGroup": "",
+      "connection": "{{connection:web:hongcafe.peoplev.co.kr}}",
+      "target": "https://hongcafe.peoplev.co.kr/management/CalleeBanner",
+      "dependsOn": [],
+      "inputs": [],
+      "id": "s1",
+      "title": "리스트배너 등록 전 확인",
+      "dept": "ads",
+      "agent": "ads-6",
+      "output": "outputs/{{task}}/ads/ads-6-리스트배너-확정입력.json",
+      "done": "대표 지시: \"{{request}}\". [자동 조회: hongcafe-list-banner-input] 실행기의 정해진 절차가 선정 시트의 \"자동선정 이력\" 탭에서 지시한 주차(없으면 다음 주)의 명단·타이틀을 읽어 배너별(주차 × 구간) 확정 입력값과 등록 전 확인표를 쓴다. 관리자 화면에는 아무것도 입력하지 않는다. 직원이 시트나 화면을 열거나 명단을 고치지 않는다(이 표식은 실행기가 읽는 값이니 바꾸지 않는다)."
+     }
+    ],
+    "deliverables": [],
+    "publications": [],
+    "review": {
+     "by": "chief",
+     "criteria": "가 등급. 등록 전 확인표(주차별 등록 대상·건너뜀·확인 필요 표시와 그룹명·노출 위치·상담사·타이틀, 확인할 점, 결과 줄)가 보고에 그대로 있고 확정 입력값 파일이 있는지만 확인한다. 문체·형식은 반려하지 않는다."
+    }
+   }
+  },
+  {
+   "id": "ads-list-banner-dryrun",
+   "when": "광고자동화부의 리스트배너를 관리자 화면에 시험으로 입력만 해 보라는 지시(저장·등록은 하지 않음). \"시험 입력\", \"시험 등록\", \"저장하지 말고 입력만\" 같은 말이 있어야 한다. 예: \"리스트배너 시험 입력해줘\", \"12.14~12.20 리스트배너 시험 등록해줘\"",
+   "plan": {
+    "goal": "리스트배너 시험 입력(저장 안 함)",
+    "stages": [
+     {
+      "parallelGroup": "",
+      "connection": "{{connection:web:hongcafe.peoplev.co.kr}}",
+      "target": "https://hongcafe.peoplev.co.kr/management/CalleeBanner",
+      "dependsOn": [],
+      "inputs": [],
+      "id": "s1",
+      "title": "리스트배너 등록 전 확인",
+      "dept": "ads",
+      "agent": "ads-6",
+      "output": "outputs/{{task}}/ads/ads-6-리스트배너-확정입력.json",
+      "done": "대표 지시: \"{{request}}\". [자동 조회: hongcafe-list-banner-input-dryrun] 실행기의 정해진 절차가 선정 시트의 \"자동선정 이력\" 탭에서 지시한 주차(없으면 다음 주)의 명단·타이틀을 읽어 배너별(주차 × 구간) 확정 입력값과 등록 전 확인표를 쓴다(시험 입력용). 관리자 화면에는 아무것도 입력하지 않는다. 직원이 시트나 화면을 열거나 명단을 고치지 않는다(이 표식은 실행기가 읽는 값이니 바꾸지 않는다)."
+     }
+    ],
+    "deliverables": [],
+    "publications": [
+     {
+      "id": "p1",
+      "action": "web",
+      "service": "web",
+      "connection": "{{connection:web:hongcafe.peoplev.co.kr}}",
+      "agent": "ads-6",
+      "target": "https://hongcafe.peoplev.co.kr/management/CalleeBanner",
+      "recipients": [],
+      "subject": "",
+      "content": "",
+      "instructions": "[자동 등록: hongcafe-list-banner]\n시험 입력: 등록 전 확인 단계가 만든 확정 입력값(첨부 JSON, dryRun true) 그대로 홍카페 관리자 리스트배너 등록 화면에 등록 대상 배너의 그룹명·노출 위치·상담사·타이틀·날짜를 입력만 하고, 화면 값이 입력과 같은지 대조한 뒤 저장은 누르지 않는다. 직원이 화면을 판단하지 않고 실행기의 정해진 절차가 실행한다(첫 줄 표식은 실행기가 읽는 값이니 바꾸지 않는다).",
+      "files": [
+       "s1"
+      ],
+      "attachments": []
+     }
+    ],
+    "review": {
+     "by": "chief",
+     "criteria": "가 등급. 등록 전 확인표가 보고에 그대로 있고 \"시험 입력\" 줄이 있는지만 확인한다. 외부 작업 지침은 고치지 않는다. 문체·형식은 반려하지 않는다."
+    }
+   }
+  },
+  {
+   "id": "ads-list-banner-register",
+   "when": "광고자동화부의 리스트배너(이미 선정해 선정 시트에 기록한 명단)를 홍카페 관리자 화면에 실제로 등록하라는 지시. 선정하라는 말이나 시험 입력·사전 확인만 하라는 말이 없어야 한다. 예: \"리스트배너 등록해줘\", \"12.14~12.20 리스트배너 관리자 화면에 등록해줘\", \"12.14~12.20 리스트배너 한 개만 등록해줘\"(한 주차씩만 등록한다)",
+   "plan": {
+    "goal": "리스트배너 등록",
+    "stages": [
+     {
+      "parallelGroup": "",
+      "connection": "{{connection:web:hongcafe.peoplev.co.kr}}",
+      "target": "https://hongcafe.peoplev.co.kr/management/CalleeBanner",
+      "dependsOn": [],
+      "inputs": [],
+      "id": "s1",
+      "title": "리스트배너 등록 전 확인",
+      "dept": "ads",
+      "agent": "ads-6",
+      "output": "outputs/{{task}}/ads/ads-6-리스트배너-확정입력.json",
+      "done": "대표 지시: \"{{request}}\". [자동 조회: hongcafe-list-banner-input] 실행기의 정해진 절차가 선정 시트의 \"자동선정 이력\" 탭에서 지시한 주차(없으면 다음 주)의 명단·타이틀을 읽어 배너별(주차 × 구간) 확정 입력값과 등록 전 확인표를 쓴다. 관리자 화면에는 아무것도 입력하지 않는다. 직원이 시트나 화면을 열거나 명단을 고치지 않는다(이 표식은 실행기가 읽는 값이니 바꾸지 않는다)."
+     }
+    ],
+    "deliverables": [],
+    "publications": [
+     {
+      "id": "p1",
+      "action": "web",
+      "service": "web",
+      "connection": "{{connection:web:hongcafe.peoplev.co.kr}}",
+      "agent": "ads-6",
+      "target": "https://hongcafe.peoplev.co.kr/management/CalleeBanner",
+      "recipients": [],
+      "subject": "",
+      "content": "",
+      "instructions": "[자동 등록: hongcafe-list-banner]\n등록 전 확인 단계가 만든 확정 입력값(첨부 JSON) 그대로 홍카페 관리자 리스트배너 화면에 등록 대상으로 표시된 배너만 하나씩 등록(그룹명·노출 위치·상담사·타이틀·날짜 입력 → 대조 → 저장)하고, 리스트배너 목록에서 반영을 확인한 뒤 선정 시트 이력의 \"등록 결과\"에 적는다. 건너뜀·확인 필요 배너와, 같은 기간·같은 위치의 배너가 이미 있는 구간은 등록하지 않는다. 직원이 화면을 판단하지 않고 실행기의 정해진 절차가 실행한다(첫 줄 표식은 실행기가 읽는 값이니 바꾸지 않는다).",
+      "files": [
+       "s1"
+      ],
+      "attachments": []
+     }
+    ],
+    "review": {
+     "by": "chief",
+     "criteria": "가 등급. 등록 전 확인표가 보고에 그대로 있고 결과가 \"등록 가능\"인지만 확인한다. 등록 불가이면 등록하지 않고 문제를 보고한다. 외부 작업 지침은 고치지 않는다. 문체·형식은 반려하지 않는다."
+    }
+   }
+  }
+ ]
+}

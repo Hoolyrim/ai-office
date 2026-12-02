@@ -512,3 +512,22 @@ test('카페 글 직접 등록: 누르기 전에 어긋나면 직원 실행으�
   await h.work.deliver({ ...baseDeliver, publication: { ...publication, id: 'p4' }, body, execute: async () => { old++; return JSON.stringify({ status: 'done', submitted: true, resultUrl: posted }); } });
   assert.equal(old, 1);
 });
+
+test('구글 시트: CSV로 받아 표로 읽고(429면 쉬었다 다시), 표를 A1부터 붙여 쓴다', async (t) => {
+  const dir = temp(t);
+  const fake = join(dir, 'fake-aside.mjs'); writeFileSync(fake, '');
+  const replies = [{ status: 429, html: false, text: '' }, { status: 200, html: false, text: '주차,"타이틀, 한 줄"\r\n"2026-12-07~2026-12-13","따옴표 ""안"" 글자"\n' }];
+  const cli = fakeCli(({ input }) => replOut(input.includes('writeMatrix') ? { rows: 2 } : replies.shift() || { status: 200, html: true, text: '<html>' }));
+  const aside = createAside({ env: { ASIDE_BIN: fake }, spawnImpl: cli.spawnImpl });
+  assert.deepEqual(await aside.sheetCsv('sheet-id_1', '123', { waits: [1, 1] }), [['주차', '타이틀, 한 줄'], ['2026-12-07~2026-12-13', '따옴표 "안" 글자']]);
+  assert.equal(cli.calls.length, 2); assert.match(cli.calls[0].input, /spreadsheets\/d\/sheet-id_1\/export\?format=csv&gid=123/);
+  // 로그인 화면이 돌아오거나 계속 막히면 사유를 알린다. 주소가 이상하면 열지 않는다
+  await assert.rejects(aside.sheetCsv('sheet-id_1', '123'), (e) => e.code === 'ASIDE_LOGIN' && /로그인 화면/.test(e.message));
+  replies.push({ status: 429 }, { status: 429 });
+  await assert.rejects(aside.sheetCsv('sheet-id_1', '123', { waits: [1] }), /요청이 많다며 잠시 막았습니다/);
+  await assert.rejects(aside.sheetCsv('https://evil.example/x', '1'), /주소\(id·gid\)가 올바르지 않습니다/);
+  const before = cli.calls.length;
+  assert.deepEqual(await aside.sheetWrite('sheet-id_1', '456', [['주차', '종류'], ['a', 'b']]), { rows: 2 });
+  assert.match(cli.calls[before].input, /"data":\[\["주차","종류"\],\["a","b"\]\]/); assert.match(cli.calls[before].input, /googleSheets\.writeMatrix\('A1', AIO\.data\)/); assert.match(cli.calls[before].input, /edit\?gid=456#gid=456/);
+  await assert.rejects(aside.sheetWrite('sheet-id_1', 'x', []), /올바르지 않습니다/);
+});

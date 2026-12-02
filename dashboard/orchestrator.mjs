@@ -18,7 +18,9 @@ import { mailKey, preparePublications, splitMailBatch } from '../lib/publication
 import { mailPreviewHtml, writeMailPreview } from '../lib/mail-preview.mjs';
 import { mailHtml } from '../lib/mail-format.mjs';
 import { fillFrom, recipeAutoReport, recipePlan, recipePreflight, recipeTemplates, recipeToolStage, runRecipeTool, toolReport } from '../lib/recipes.mjs';
-import { attachmentQuestion, attachmentRef, blockedReason, pickChoices, resolveAttachments } from '../lib/attachments.mjs';
+import { attachmentQuestion, attachmentRef, blockedReason, pickChoices, resolveAttachments, resolveWebAttachments, webAttachmentQuestion } from '../lib/attachments.mjs';
+import { siteCollectorOf, siteDriverFor, stageCheckOf, stageRecorderOf } from '../lib/hongcafe-common.mjs';
+import { SITE_DRIVER_RUNNERS, STAGE_CHECKS } from '../lib/hongcafe-drivers.mjs';
 import { collectFinalOutputs } from '../lib/final-outputs.mjs';
 import { checkSources, sourceProblemReason } from '../lib/source-check.mjs';
 import { QUICK_EDIT_GUIDE, collectGuide, quickEditPlan, quickGuide, quickPlan, quickReport } from '../lib/quick.mjs';
@@ -280,7 +282,7 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
   };
   // 외부 작업·전달 대상의 파일 경로를 단계 id로 맞추고, 메일 대상 주소가 비었으면 서비스 기본 주소로 채운다
   const normalizeRefs = (candidate) => {
-    const ref = (value) => candidate.stages.find((s) => s.id === value || outputPath(s.output) === outputPath(value))?.id || value;
+    const ref = (value) => typeof value !== 'string' || !value ? value : candidate.stages.find((s) => s.id === value || outputPath(s.output) === outputPath(value))?.id || value;
     return { ...candidate,
       ...(candidate.publications ? { publications: candidate.publications.map((publication) => ({ ...publication,
         ...(publication.action === 'mail' && !publication.target ? { target: CONNECTION_PROVIDERS[serviceProvider(publication.service)]?.loginUrl || publication.target } : {}),
@@ -327,7 +329,8 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
       '부서 팀장에게 배정하면 팀장은 구조화된 delegate 응답으로 같은 부서 직원에게 분담할 수 있습니다. 전달 부서의 필수/권장을 확인하세요.',
       'plan.publications는 대표가 지시한 외부 작업 배열입니다. 외부 작업이 없으면 []. 각 항목은 {id,action,service,connection,agent,target,recipients,subject,content,instructions,files,attachments}입니다.',
       'action은 mail/post/comment/web입니다. mail/post/comment의 service는 naverworks_mail/naver_blog/naver_cafe/daum_cafe/tistory/brunch이고, content에는 검토할 본문 산출물 단계 id 또는 파일 경로를 씁니다. 메일은 recipients 배열을 채우고, 글은 target에 해당 블로그/게시판/댓글 원문 주소를 지정하세요. 이때 instructions는 빈 문자열, files는 []입니다.',
-      '대표가 메일에 파일을 첨부하라고 했으면 그 메일의 attachments에 대표가 쓴 파일 이름이나 경로를 글자 그대로 적으세요(예: ["제휴제안서.pdf"]). 파일을 직접 찾거나 열지 마세요. 실행기가 작업 공간(보관함 포함)·다운로드·문서·데스크톱에서 찾아 모든 수신자 메일에 같은 파일로 붙이고, 못 찾거나 같은 이름이 여러 개면 대표에게 묻습니다. 첨부 지시가 없거나 메일이 아니면 attachments는 []입니다.',
+      '대표가 메일에 파일을 첨부하라고 했으면 그 메일의 attachments에 대표가 쓴 파일 이름이나 경로를 글자 그대로 적으세요(예: ["제휴제안서.pdf"]). 파일을 직접 찾거나 열지 마세요. 실행기가 작업 공간(보관함 포함)·다운로드·문서·데스크톱에서 찾아 모든 수신자 메일에 같은 파일로 붙이고, 못 찾거나 같은 이름이 여러 개면 대표에게 묻습니다. 첨부 지시가 없으면 attachments는 []이고, 글·댓글은 언제나 []입니다.',
+      '웹사이트 작업(web)에서 대표가 준 원본 파일(배너 이미지 등)을 화면에 올려야 하면 그 web 항목의 attachments에 폴더·파일 경로를 적으세요(작업 공간 기준 경로 또는 전체 경로, 10개 이하). 대표가 지시문에 적은 폴더·파일이거나 그 폴더 안의 하위 폴더·파일이어야 합니다(예: 대표가 "보관함/광고등록/배너 자료로"라고 했으면 ["보관함/광고등록/배너/images"]). 폴더를 적으면 그 폴더 바로 아래 파일이 모두 올릴 수 있는 파일이 되고(하위 폴더 제외, 합계 40개까지), 직원은 그 파일 이름으로만 올립니다. 올릴 원본이 없으면 []입니다. files에는 지금처럼 계획 단계 산출물만 씁니다.',
       'web은 연결 계정의 일반 웹사이트(관리자 화면 등)에서 하는 작업입니다. service "web", connection에 연결된 일반 웹사이트 계정 id, target에 시작 화면 주소, instructions에 직원이 그 사이트에서 할 일(대표 지시 그대로 구체적으로), files에 첨부할 단계 id(예: 업로드할 HTML 산출물)를 씁니다. subject·content는 빈 문자열, recipients는 []입니다. 연결된 일반 웹사이트 계정이 없으면 connection을 빈 문자열로 두세요.',
       '글 본문에 유튜브 링크를 넣는 단계의 done에는 "본문 글을 먼저 쓰고 빈 줄 하나를 띄운 뒤 맨 아래에 유튜브 링크만 있는 줄을 둔다"를 넣으세요.',
       '글·댓글 하나를 올리는 것처럼 단순한 게시 업무는 조사·작성·게시를 같은 직원 한 명에게 맡기세요(단계마다 직원을 바꾸지 않음). 여러 부서의 전문성이 필요한 업무만 나눕니다.',
@@ -603,7 +606,8 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
     }
     for (const stage of plan.stages) {
       if (typeof stage.connection !== 'string' || !stage.connection.trim() || stage.connection === PUBLIC_CONNECTION) continue;
-      if (isAsideWork(stage)) { if (stage.target && !state.completed[stage.id]) asideTargets.add(stage.target); continue; }
+      // 정해진 조회 절차는 담당 직원의 엔진과 상관없이 연결 계정 브라우저로 실행한다
+      if (isAsideWork(stage) && !siteCollectorOf(stage.done)) { if (stage.target && !state.completed[stage.id]) asideTargets.add(stage.target); continue; }
       const chosen = list.find((c) => c.id === stage.connection);
       if (!usable(chosen)) { needs.push(`${stage.target} 조회용 계정`); replan ||= !chosen; logins.set(chosen?.id || stage.target, { name: `${stage.target} 사이트`, connection: chosen?.id || '', target: stage.target }); }
     }
@@ -650,8 +654,36 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
     if (!path) throw new Error(`첨부 파일 "${ref}"을(를) 확정하지 못해 메일을 보내지 않았습니다.`);
     return { name: basename(path), path };
   });
+  // 웹사이트 작업 첨부: 대표가 지시문에 적은 폴더·파일(또는 그 안의 것)만 서버가 찾아 올릴 수 있게 한다(배너 이미지 등 대표가 준 원본)
+  // 정해진 등록 절차(자동 등록)는 입력 폴더의 이미지를 스스로 읽으므로, 계획에 원본 첨부가 덧붙어 있어도 쓰지 않고 묻지도 않는다
+  const webAttachments = (publication) => publication.action !== 'web' || siteDriverFor(publication.instructions) ? { files: [], problems: [] }
+    : resolveWebAttachments([...new Set((publication.attachments || []).map(attachmentRef).filter(Boolean))],
+      { text: [state.originalRequest, ...state.decisions.map((d) => d.answer)].join('\n'), root, home });
+  const webFiles = (publication) => {
+    const result = webAttachments(publication);
+    if (result.problems.length) throw new Error(`웹사이트 작업에 올릴 파일을 확정하지 못해 실행하지 않았습니다: ${result.problems.map((p) => `${p.ref}(${p.reason})`).join(', ')}`);
+    return result.files.map(({ name, path }) => ({ name, path }));
+  };
+  // 정해진 등록 절차(자동 등록)는 지침 대신 사전 확인표(확정 입력값)를 확인 질문에 보여 준다
+  const driverPreview = (body, files = []) => {
+    try {
+      if (!files[0]) return '';
+      const file = safeOutput(files[0]);
+      if (!SITE_DRIVER_RUNNERS[siteDriverFor(body, file)]) return '';
+      const payload = JSON.parse(readFileSync(file, 'utf8'));
+      const table = SITE_DRIVER_RUNNERS[payload.driver].preview({ payload, errors: payload.errors || [], warnings: payload.warnings || [] });
+      return `자동 등록(직원이 화면을 판단하지 않고 아래 값 그대로 입력)\n${table}\n`;
+    } catch { return ''; }
+  };
+  const resolveWebAttachmentFiles = () => {
+    if (!allowedActions().includes('web')) return null;
+    const problems = (plan.publications || []).flatMap((p) => webAttachments(p).problems);
+    if (!problems.length) return null;
+    state.attachmentAsk = {};
+    return ask([{ phase: 'attachment', question: webAttachmentQuestion(problems) }]);
+  };
   {
-    const asked = resolveMailAttachments();
+    const asked = resolveMailAttachments() || resolveWebAttachmentFiles();
     if (asked) return asked;
   }
   // 셸로 스크립트를 돌릴 수 있는 부서인지(Codex 셸은 네트워크만 막혀 있어 로컬 스크립트는 돈다)
@@ -686,7 +718,15 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
   const executeStage = async (stage, reason = '') => {
     const desc = `${reason ? '[반려] ' : ''}${stage.title}`;
     const engine = engineFor(stage.agent);
-    const asideRun = engine === 'aside';
+    // 정해진 조회 절차(자동 조회): 직원(AI)을 부르지 않고 실행기가 연결 계정 브라우저로 읽어 산출물을 쓴다
+    const collector = typeof stage.connection === 'string' && stage.connection.trim() ? siteCollectorOf(stage.done) : '';
+    // 정해진 검사(자동 검사): 직원이 쓴 산출물을 실행기가 확인한다
+    const stageCheck = STAGE_CHECKS[stageCheckOf(stage.done)] || null;
+    // 정해진 기록 절차(자동 기록): 직원을 부르지 않고 실행기가 앞 단계 결과를 회사 관리 시트에 적는다
+    const recorder = stageRecorderOf(stage.done);
+    const asideRun = engine === 'aside' && !collector && !recorder;
+    const absInput = (input) => (isAbsolute(input) ? input : resolve(root, input));
+    const needConnection = () => Promise.reject(Object.assign(new Error('사이트 조회를 위해 계정 연결을 먼저 완료해 주세요.'), { code: 'CONNECTION_REQUIRED' }));
     emit('tool.start', { tool: 'Agent', target: stage.agent, desc, summary: redact(`${stage.agent}: ${desc}`) });
     emit('agent.start', { engine, agent: stage.agent, instance: `${run.id}-${stage.id}` });
     for (const dependency of stage.dependsOn || []) {
@@ -723,10 +763,19 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
     // 공개 웹 조사는 로그인 없는 임시 브라우저(요청 단위 사내 주소 차단)로만 한다. Aside 기본 프로필에는 대표 로그인이 있어 맡기지 않는다
     if (asideRun && publicWeb) return { stage, result: { status: 'replan', reason: `공개 웹 조사 단계(${stage.id})는 Aside 직원이 맡지 않습니다. 로그인 없는 브라우저를 쓰는 다른 직원에게 배정하세요.` } };
     if (asideRun && ASIDE_BINARY.test(stage.output)) return { stage, result: { status: 'replan', reason: `Aside 직원은 ${stage.output.split('.').at(-1)} 파일을 만들지 않습니다. 이 단계(${stage.id})는 파일을 만드는 다른 직원에게 배정하거나 md·json 산출물로 바꾸세요.` } };
-    const runStage = (args) => asideRun ? execute(args) : !site ? execute(args)
+    const collectStage = () => (outbound?.collect
+      ? outbound.collect({ collector, connection: stage.connection, target: stage.target, signal, output: safeOutput(stage.output, true), request: state.originalRequest })
+        .then(({ summary }) => JSON.stringify({ status: 'done', summary }))
+      : needConnection());
+    const recordStage = () => (outbound?.record
+      ? outbound.record({ recorder, signal, output: safeOutput(stage.output, true),
+        inputs: (stage.inputs || []).map((input) => plan.stages.find((s) => s.id === input)?.output || input).map(absInput) })
+        .then(({ summary }) => JSON.stringify({ status: 'done', summary }))
+      : Promise.reject(Object.assign(new Error('기록 절차를 실행할 수 없습니다. 서버를 다시 켠 뒤 시도해 주세요.'), { code: 'BROWSER_ACTION' })));
+    const runStage = (args) => recorder ? recordStage() : collector ? collectStage() : asideRun ? execute(args) : !site ? execute(args)
       : publicWeb ? (outbound?.browsePublic ? outbound.browsePublic({ target: stage.target, signal, execute: (browser) => execute({ ...args, browser }) }) : execute(args))
       : outbound?.browse ? outbound.browse({ connection: stage.connection, target: stage.target, signal, downloadDir: join(taskDir, 'downloads'), execute: (browser) => execute({ ...args, browser }) })
-        : Promise.reject(Object.assign(new Error('사이트 조회를 위해 계정 연결을 먼저 완료해 주세요.'), { code: 'CONNECTION_REQUIRED' }));
+        : needConnection();
     for (let attempt = 0; attempt < 2; attempt++) {
       checkStop();
       safeOutput(stage.output, true);
@@ -774,7 +823,7 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
       } catch (err) {
         emit('agent.pause', { engine, agent: stage.agent, instance: `${run.id}-${stage.id}`, summary: redact(err.message) });
         // 계정 연결·사이트 접근 문제는 대표가 해결할 수 있게 질문으로 넘긴다
-        if (site && !signal.aborted && ['CONNECTION_REQUIRED', 'BROWSER_ACTION'].includes(err.code)) return { stage, result: { status: 'needs_decision', question: redactContext(err.message) } };
+        if ((site || recorder) && !signal.aborted && ['CONNECTION_REQUIRED', 'BROWSER_ACTION'].includes(err.code)) return { stage, result: { status: 'needs_decision', question: redactContext(err.message) } };
         throw err;
       }
       checkStop();
@@ -787,6 +836,12 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
         writeFileAtomic(out, result.content.endsWith('\n') ? result.content : `${result.content}\n`);
       }
       if (result.status !== 'done') return { stage, result };
+      if (stageCheck) {
+        // 첫 실행에서 걸리면 고칠 점을 주고 한 번 다시 시킨다. 다시 해도 남으면 산출물에 적어 두고 넘어간다(대표 검토에서 본다)
+        const checked = stageCheck.check({ root, output: safeOutput(stage.output), inputs: inputs.map(absInput), keep: attempt > 0 });
+        if (checked.issues.length) { issue = `자동 검사에서 고칠 점이 나왔습니다: ${checked.issues.join(' / ')}`.slice(0, 3000); continue; }
+        if (checked.summary) result.summary = checked.summary;
+      }
       if (state.quick) state.quickSummary = redactContext(String(result.summary || ''));
       const hash = fingerprint(stage);
       if (hash) {
@@ -1095,7 +1150,7 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
         if (typeof review.report !== 'string' || !review.report.trim()) throw new Error('검토 보고서가 비어 있습니다.');
         state.approvedReview = { signature: reviewSignature, review, evidence }; persist();
         // 계획 수정으로 첨부가 바뀌었을 수 있어 발송 전에 다시 확인한다(확정한 파일은 그대로 쓴다)
-        const attachmentAsked = resolveMailAttachments();
+        const attachmentAsked = resolveMailAttachments() || resolveWebAttachmentFiles();
         if (attachmentAsked) return attachmentAsked;
         // 메일 대량 발송 금지: 20통까지 보내고 남은 메일은 대표에게 다시 확인받는다("끝까지 자동으로" 위임이 있어도 같음)
         const isMail = (job) => job.publication.action === 'mail';
@@ -1140,8 +1195,10 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
             } catch { previewLine = ''; }
           }
           return ask([{ phase: 'web-confirm', question: `아래 ${what}을 실행할까요? ("진행" 또는 "하지 마"로 답하세요. 다음부터 확인 없이 하려면 지시에 "끝까지 자동으로"를 적어 주세요.)\n`
-            + confirmJobs.map(({ publication: p, body, files = [] }, i) => { const attached = p.action === 'mail' ? mailFiles(p).map((f) => f.name) : files.map((f) => basename(f));
-              return `${i + 1}. ${p.action === 'web' ? '' : `${kind[p.action] || p.action} `}[${label(p)}] ${p.recipients?.length ? `받는사람 ${p.recipients.join(', ')}` : p.target}${p.subject ? ` · 제목: ${p.subject}` : ''}${p.targetTitle ? ` · 대상 글: ${p.targetTitle}` : ''}${p.targetAuthor ? ` (작성자 ${p.targetAuthor})` : ''} — ${body.replace(/\s+/g, ' ').slice(0, 300)}${attached.length ? ` (첨부: ${attached.join(', ')})` : ''}`; }).join('\n')
+            + confirmJobs.map(({ publication: p, body, files = [] }, i) => { const names = p.action === 'mail' ? mailFiles(p).map((f) => f.name) : [...files.map((f) => basename(f)), ...webFiles(p).map((f) => f.name)];
+              // 웹사이트 작업은 폴더째 올릴 수 있어 길면 앞 6개와 개수만 보여 준다
+              const attached = p.action === 'web' && names.length > 8 ? [...names.slice(0, 6), `외 ${names.length - 6}개`] : names;
+              return `${i + 1}. ${p.action === 'web' ? '' : `${kind[p.action] || p.action} `}[${label(p)}] ${p.recipients?.length ? `받는사람 ${p.recipients.join(', ')}` : p.target}${p.subject ? ` · 제목: ${p.subject}` : ''}${p.targetTitle ? ` · 대상 글: ${p.targetTitle}` : ''}${p.targetAuthor ? ` (작성자 ${p.targetAuthor})` : ''} — ${driverPreview(body, files) || body.replace(/\s+/g, ' ').slice(0, 300)}${attached.length ? ` (첨부: ${attached.join(', ')})` : ''}`; }).join('\n')
             + (pendingJobs.length > confirmJobs.length ? `\n\n앞서 확인하신 ${pendingJobs.length - confirmJobs.length}건은 내용이 그대로라 다시 묻지 않습니다. 위 목록은 새로 생겼거나 대상·문안이 바뀐 작업입니다.` : '')
             + (batch.remaining.length ? `\n\n메일은 대량 발송을 막기 위해 한 번에 ${MAX_MAILS_PER_RUN}통까지만 보냅니다. 남은 ${batch.remaining.length}통은 위 메일을 보낸 뒤 다시 묻습니다.` : '') + previewLine }]);
         }
@@ -1181,9 +1238,11 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
             const web = publication.action === 'web';
             // Aside 직원의 메일도 같은 서식으로 넣게, 서식 입힌 본문을 지시문에 함께 준다(Aside는 업무 폴더 파일을 읽지 못한다. 너무 길면 글자만 넣는다)
             const asideMailHtml = engine === 'aside' && isMail(job) ? mailHtml(body) || '' : '';
-            const attachments = isMail(job) ? mailFiles(publication) : files.map((f) => ({ name: basename(f), path: safeOutput(f) }));
+            const attachments = isMail(job) ? mailFiles(publication) : [...files.map((f) => ({ name: basename(f), path: safeOutput(f) })), ...webFiles(publication)];
             const result = await outbound.deliver({ scope: run.rootId, publication, body, allowedActions: allowedActions(), instructionKey: instructionKey(), ...policy(), schedule: videoPolicy, signal,
               files: attachments, evidenceDir: join(taskDir, 'evidence'), engine, notBefore,
+              // 자동 등록 절차가 대표 답(예: 동명이인 중 누구인지)을 읽어 이어 간다
+              answers: [...state.decisions.map((d) => d.answer), answering ? prompt : ''].filter((a) => typeof a === 'string' && a.trim()),
               execute: async (browser, extra = {}) => {
                 const text = await execute({ phase: 'publish', agentId: publication.agent, browser,
                 prompt: engine === 'aside' ? asidePublishPrompt({ publication, body, web, files: extra.files || [], html: asideMailHtml.length <= 16000 ? asideMailHtml : '' })
@@ -1193,7 +1252,7 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
                   attachments.length ? `첨부할 파일(browser_attach의 file 값): ${attachments.map((a) => a.name).join(', ')}` : '첨부 파일 없음',
                   'office_browser 도구만 사용해 화면을 읽고 조작하세요. browser_snapshot의 ref를 쓰고, 입력은 browser_type, 파일은 browser_attach로 넣습니다.',
                   '업로드·저장·제출·등록·추가처럼 되돌리기 어려운 버튼은 browser_submit으로 누릅니다. 같은 버튼을 다시 누르지 말고 결과 화면을 확인하세요.',
-                  '파일 칸이 숨겨져 있으면 파일 선택 창을 여는 버튼("파일 선택" 등)의 ref로 browser_attach를 호출하세요.',
+                  '파일 칸이 숨겨져 있으면 파일 선택 창을 여는 버튼("파일 선택" 등)의 ref로 browser_attach를 호출하세요. 한 칸에 여러 장을 올릴 때는 file 대신 files에 파일 이름 배열을 주어 한 번에 넣으세요(한 개씩 넣으면 앞 파일이 지워지는 칸이 있습니다).',
                   '마지막에 결과 화면에서 확인한 내용(만든 항목, 공개 주소, 하지 못한 일과 이유)을 summary에 적고, 지침을 끝까지 마쳤으면 completed:true, 아니면 completed:false로 browser_finish를 호출하세요. 그다음 끝까지 마쳤으면 status:done, 아니면 status:needs_decision과 질문을 JSON으로 보고하세요. 로그인·추가 인증·권한 문제나 지침이 모호해도 needs_decision입니다.',
                   '쿠키·비밀번호·개인 프로필 파일을 읽거나 출력하지 않습니다. 삭제·결제·계정 변경은 하지 않습니다.',
                 ].join('\n\n') : ['대표가 이번 업무에서 지시하고 비서실장이 검토한 외부 작업을 실행합니다. 아래 원문의 내용과 대상을 바꾸지 마세요.',
@@ -1216,7 +1275,7 @@ export async function orchestrate({ root, run, prompt, execute: runAI, signal, m
                 if (['needs_decision', 'replan'].includes(result.status)) throw new Error(staffQuestion(result) || '외부 작업에 필요한 계정·권한을 확인해 주세요.');
                 return text;
               } });
-            publications.push(web ? `- 웹사이트 작업 ${publication.target}: ${result.confirmedBy === 'user' ? '사용자 확인 완료' : result.method === 'aside' ? 'Aside 직원 확인 완료' : '직원 확인 완료'}${result.resultUrl ? ` · ${result.resultUrl}` : ''}${result.evidence ? ` · 증거 evidence/${result.evidence}` : ''}${result.summary ? `\n  - 확인 내용: ${redactContext(result.summary)}` : ''}`
+            publications.push(web ? `- 웹사이트 작업 ${publication.target}: ${result.confirmedBy === 'user' ? '사용자 확인 완료' : result.confirmedBy === 'dry-run' ? '시험 입력 완료(저장하지 않음)' : result.confirmedBy === 'list-readback' ? '등록 후 목록에서 반영 확인' : result.method === 'aside' ? 'Aside 직원 확인 완료' : '직원 확인 완료'}${result.resultUrl ? ` · ${result.resultUrl}` : ''}${result.evidence ? ` · 증거 evidence/${result.evidence}` : ''}${result.summary ? `\n  - 확인 내용: ${redactContext(result.summary)}` : ''}`
               : `- ${publication.service} ${publication.action}${isMail(job) ? ` (${mailLine(job)})` : ''}: ${result.confirmedBy === 'user' ? '사용자 확인 완료' : result.method === 'api' ? '공식 API 게시 완료' : result.method === 'aside' ? 'Aside 직원 실행 · 결과 화면 대조 완료' : '브라우저 확인 완료'}${result.resultUrl ? ` · ${result.resultUrl}` : ''}`);
             if (isMail(job)) { state.mailSent[mailKey(job)] = publications.at(-1); persist(); }
             if (publication.action === 'post') { if (publication.kind === 'info') infoPosted++; else posted++; }

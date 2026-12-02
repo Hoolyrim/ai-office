@@ -39,6 +39,17 @@ const TABS = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>
 <div id="panel">요약: 상담 5건</div><p>기준 2026-11-01</p>
 <script>for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{document.getElementById('panel').textContent=b.dataset.tab;};
 document.getElementById('save').onclick=()=>fetch('/save',{method:'POST'});</script></body></html>`;
+// 배너 등록 화면: 사진 여러 장을 한 번에 받는 칸과 한 장만 받는 칸
+const PHOTOS = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>배너 등록</title></head><body>
+<h1>배너 등록</h1>
+<label>사진 여러 장<input type="file" name="photos" multiple aria-label="사진 여러 장"></label>
+<label>대표 사진<input type="file" name="cover" aria-label="대표 사진"></label>
+<p id="count">현재 이미지: 0/20</p><button id="clear">다시 고르기</button><button id="reg">등록</button><p id="result"></p>
+<script>const photos=document.querySelector('[name=photos]');
+photos.onchange=()=>{document.getElementById('count').textContent='현재 이미지: '+photos.files.length+'/20';};
+// 예전 관리자 화면처럼 브라우저 확인 창·알림 창을 쓴다
+document.getElementById('clear').onclick=()=>{if(confirm('고른 사진을 비울까요?')){photos.value='';photos.onchange();}};
+document.getElementById('reg').onclick=async()=>{if(!photos.files.length){alert('사진을 선택해 주세요.');return;}if(!confirm('등록하시겠습니까?'))return;await fetch('/photos?names='+encodeURIComponent([...photos.files].map((f)=>f.name).join(',')),{method:'POST'});document.getElementById('result').textContent='등록 완료';};</script></body></html>`;
 const HTML = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>가짜 관리자 화면</title></head><body>
 <h1>제휴 제안 페이지</h1>
 <label>업체 코드<input name="code"></label><button id="add">업체 추가</button><button id="del">삭제</button>
@@ -73,7 +84,7 @@ export async function verifyWebWork() {
         res.end(Buffer.from(await workbook.xlsx.writeBuffer())); return;
       }
       if (url.pathname === '/tool.exe') { res.setHeader('Content-Type', 'application/octet-stream'); res.setHeader('Content-Disposition', 'attachment; filename="tool.exe"'); res.end('MZ'); return; }
-      res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(url.pathname === '/list' ? LIST : url.pathname === '/grid' ? GRID : url.pathname === '/files' ? FILES : url.pathname === '/tabs' ? TABS : HTML);
+      res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(url.pathname === '/list' ? LIST : url.pathname === '/grid' ? GRID : url.pathname === '/files' ? FILES : url.pathname === '/tabs' ? TABS : url.pathname === '/photos' ? PHOTOS : HTML);
     });
     await new Promise((resolve) => site.listen(0, '127.0.0.1', resolve));
     const origin = `http://127.0.0.1:${site.address().port}`;
@@ -231,6 +242,34 @@ export async function verifyWebWork() {
         const r = Object.fromEntries((await call('browser_snapshot')).frames.flatMap((f) => f.controls).map((c) => [c.label, c.ref]));
         await call('browser_download', { ref: r['엑셀 다운로드'] });
       } }), /사이트 조회 단계에서만/);
+    // 대표가 준 원본 여러 장 올리기: 여러 장을 받는 칸에는 files로 한 번에 넣고, 한 장만 받는 칸·지정하지 않은 파일은 거부한다
+    const photoDir = join(root, '보관함', '배너'); mkdirSync(photoDir, { recursive: true });
+    const photos = ['a.png', 'b.png', 'c.png'].map((name) => { const path = join(photoDir, name); writeFileSync(path, name); return { name, path }; });
+    const multi = await broker.deliver({ scope: 'fixture-photos', publication: { ...publication('photos'), target: `${origin}/photos` }, body: '사진 3장을 올리고 등록한다.', allowedActions: ['web'], instructionKey: 'k-photos',
+      files: photos, evidenceDir, signal: new AbortController().signal, execute: async ({ url, token }) => {
+        const call = toolCall(url, token);
+        const r = Object.fromEntries((await call('browser_snapshot')).frames.flatMap((f) => f.controls).map((c) => [c.label, c.ref]));
+        const many = r['사진 여러 장'] ?? r.photos, one = r['대표 사진'] ?? r.cover;
+        assert.ok(many && one, `파일 칸 ref를 찾지 못했습니다: ${Object.keys(r).join(', ')}`);
+        await assert.rejects(call('browser_attach', { ref: one, files: ['a.png', 'b.png'] }), /한 번에 한 개만/);
+        await assert.rejects(call('browser_attach', { ref: many, files: ['a.png', 'secret.png'] }), /지정된 첨부 파일만/);
+        await assert.rejects(call('browser_attach', { ref: many, files: ['a.png', 'a.png'] }), /두 번/);
+        await assert.rejects(call('browser_attach', { ref: many }), /지정된 첨부 파일만/);
+        assert.deepEqual(await call('browser_attach', { ref: many, files: ['a.png', 'b.png', 'c.png'] }), { attached: ['a.png', 'b.png', 'c.png'] });
+        assert.match((await call('browser_text')).text, /현재 이미지: 3\/20/);
+        // 확인 창: 일반 클릭이 띄운 것은 취소하고 글자를 돌려준다. browser_submit으로 누른 버튼의 것만 확인한다
+        const cleared = await call('browser_click', { ref: r['다시 고르기'] });
+        assert.deepEqual(cleared.dialogs, [{ type: 'confirm', message: '고른 사진을 비울까요?', answered: '취소' }]);
+        assert.match((await call('browser_text')).text, /현재 이미지: 3\/20/, '취소했으니 고른 사진이 그대로다');
+        const submitted = await call('browser_submit', { ref: r['등록'] });
+        assert.deepEqual(submitted.dialogs, [{ type: 'confirm', message: '등록하시겠습니까?', answered: '확인' }]);
+        assert.match(submitted.dialogNote, /알림·확인 창/);
+        await call('browser_finish', { summary: '사진 3장 등록 완료를 확인했습니다.', completed: true });
+        return 'status:done';
+      } });
+    assert.equal(multi.status, 'confirmed');
+    assert.equal(events.at(-1).path, '/photos');
+    assert.equal(events.at(-1).query.names, 'a.png,b.png,c.png');
     // 여러 탭 한 번에 읽기: 이름·ref로 차례로 누르고, 탭마다 같은 위·아래 줄은 한 번만 돌려주며, 쓰기 버튼·없는 이름은 건너뛴다
     const tabs = await broker.browse({ connection: account.id, target: `${origin}/tabs`, signal: new AbortController().signal, execute: async ({ url, token }) => {
       const call = toolCall(url, token);
