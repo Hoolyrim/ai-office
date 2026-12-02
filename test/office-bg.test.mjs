@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, existsSync } from 'node:fs';
+import { mkdtempSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -63,6 +63,25 @@ test('office-bg: start는 서버를 분리해 띄우고 주소를 알린 뒤 끝
   assert.equal(runningServer(ws), null);
   assert.match(run('status').stdout, /꺼져 있습니다/);
   assert.match(run('stop').stdout, /실행 중인 AI Office 서버가 없습니다/);
+});
+
+test('office-bg: 표식의 pid가 살아 있어도 그 포트가 닫혀 있으면(PC를 껐다 켠 뒤 남은 표식) 서버를 새로 켠다', async (t) => {
+  const ws = mkdtempSync(join(tmpdir(), 'office-bg-ws-'));
+  const logs = mkdtempSync(join(tmpdir(), 'office-bg-log-'));
+  const port = await freePort(), closed = await freePort();
+  const env = cleanEnv({ AI_OFFICE_WORKSPACE: ws, AI_OFFICE_BG_LOG_DIR: logs, CLAUDE_BIN: join(ws, 'none'), CODEX_BIN: join(ws, 'none') });
+  t.after(async () => {
+    const info = runningServer(ws);
+    if (info && info.pid !== process.pid) try { process.kill(info.pid, 'SIGKILL'); } catch { /* 이미 종료 */ }
+    await rm(ws, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    await rm(logs, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
+  mkdirSync(join(ws, '.office'), { recursive: true });
+  writeFileSync(join(ws, '.office', 'server.lock'), JSON.stringify({ pid: process.pid, port: closed, host: '127.0.0.1', id: 'stale' }) + '\n');
+  const started = spawnSync(process.execPath, [BG, 'start', '--port', String(port)], { env, encoding: 'utf8', timeout: 60000 });
+  assert.equal(started.status, 0, started.stdout + started.stderr);
+  assert.match(started.stdout, new RegExp(`서버를 켰습니다: http://127\\.0\\.0\\.1:${port}/`));
+  assert.notEqual(runningServer(ws).pid, process.pid);
 });
 
 test('office-bg: 서버가 시작하지 못하면 기록 끝부분을 보여 주고 실패로 끝난다', async (t) => {

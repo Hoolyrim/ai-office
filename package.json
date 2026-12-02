@@ -10,6 +10,7 @@
     "office:start": "node scripts/office-bg.mjs start",
     "office:stop": "node scripts/office-bg.mjs stop",
     "office:status": "node scripts/office-bg.mjs status",
+    "office:autostart": "node scripts/autostart.mjs",
     "office:ask": "node scripts/office-ask.mjs",
     "office:update": "node scripts/update.mjs",
     "office:release": "node scripts/release.mjs",

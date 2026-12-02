@@ -6,6 +6,7 @@
 // Claude Code·Codex는 세션이 끝날 때 자신이 띄운 프로세스를 정리하므로, 대표가 "서버 켜줘"라고 하면 이 명령을 쓴다.
 // 서버 출력은 프로그램 폴더의 .office/server.log(Git 제외)에 이어서 남긴다.
 import { spawn, spawnSync } from 'node:child_process';
+import { connect } from 'node:net';
 import { closeSync, mkdirSync, openSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,10 +45,23 @@ function readFrom(file, offset) {
   }
 }
 
+// 표식의 포트가 실제로 열려 있는가. PC를 껐다 켠 뒤에는 예전 표식의 pid를 다른 프로그램이 쓰고 있을 수 있다(그때는 서버가 아니다)
+function portOpen(info, timeoutMs = 1500) {
+  if (!Number.isInteger(info.port)) return Promise.resolve(true);
+  const host = !info.host || info.host === '0.0.0.0' || info.host === '::' ? '127.0.0.1' : info.host;
+  return new Promise((done) => {
+    const socket = connect({ port: info.port, host });
+    const end = (ok) => { socket.destroy(); done(ok); };
+    socket.setTimeout(timeoutMs, () => end(false));
+    socket.once('connect', () => end(true));
+    socket.once('error', () => end(false));
+  });
+}
+
 async function start(args) {
   const root = dataRoot(args);
   const running = runningServer(root);
-  if (running) {
+  if (running && await portOpen(running)) {
     console.log(`이미 실행 중입니다: ${urlOf(running)} (pid ${running.pid})`);
     return 0;
   }
