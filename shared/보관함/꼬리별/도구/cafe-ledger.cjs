@@ -25,6 +25,19 @@ const wanted = Math.max(0, Math.min(60, Number(opt('targets')) || 0));
 const styleNames = opt('style') ? opt('style').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 4) : [];
 if (!out && !checkOnly) fail('--out <장부.json> 이 필요합니다.');
 
+// 카페 활동 닉네임이 아직 없으면 지금 로그인한 계정의 닉네임을 적어 둔다(PC마다 처음 한 번. 그 뒤로는 그 값이 고정이고 현황판 → 추진 과제에서 바꾼다)
+function rememberNick(found) {
+  const name = String(found || '').trim().slice(0, 40);
+  if (!name) return;
+  try {
+    const file = path.join(root, '보관함', '현황판', '과제', '설정.json');
+    let all = {}; try { all = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { all = {}; }
+    if (!all || typeof all !== 'object' || Array.isArray(all) || String(all.cafeNick || '').trim()) return;
+    all.cafeNick = name;
+    fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file + '.tmp', JSON.stringify(all, null, 1) + '\n'); fs.renameSync(file + '.tmp', file);
+  } catch { /* 적지 못해도 읽기는 계속한다 */ }
+}
+
 function asideBin() {
   const local = process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Aside', 'CLI', 'current', 'aside.exe') : '';
   const home = path.join(process.env.HOME || process.env.USERPROFILE || '', '.aside', 'bin', 'aside');
@@ -137,6 +150,7 @@ if (checkOnly) {
   const state = repl(cafeCode({ checkOnly: true, wanted: 0, skip: [], style: [], posted: [], commented: [] }));
   if (state.error) fail('네이버 카페 로그인이 필요합니다. Aside 브라우저에서 네이버에 로그인한 뒤 "로그인했어"라고 답해 주세요.');
   if (!state.member) fail('이 네이버 계정은 꼬리별 관측소 회원이 아닙니다. Aside 브라우저의 네이버 계정을 확인해 주세요.');
+  rememberNick(state.me);
   console.log(`네이버 카페 로그인 확인됨(${state.me})`);
   process.exit(0);
 }

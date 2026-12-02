@@ -25,6 +25,19 @@ function fail(message) {
   if (!checkOnly) { const old = readJson(outFile, null) || { version: 1, posts: [] }; try { writeJson(outFile, { ...old, error: { at: new Date().toISOString(), message } }); } catch { /* 기록하지 못해도 사유는 출력한다 */ } }
   console.error(message); process.exit(1);
 }
+
+// 카페 활동 닉네임이 아직 없으면 지금 로그인한 계정의 닉네임을 적어 둔다(PC마다 처음 한 번. 그 뒤로는 그 값이 고정이고 현황판 → 추진 과제에서 바꾼다)
+function rememberNick(found) {
+  const name = String(found || '').trim().slice(0, 40);
+  if (!name) return;
+  try {
+    const file = path.join(board, '과제', '설정.json');
+    let all = {}; try { all = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { all = {}; }
+    if (!all || typeof all !== 'object' || Array.isArray(all) || String(all.cafeNick || '').trim()) return;
+    all.cafeNick = name;
+    fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file + '.tmp', JSON.stringify(all, null, 1) + '\n'); fs.renameSync(file + '.tmp', file);
+  } catch { /* 적지 못해도 읽기는 계속한다 */ }
+}
 const cafeUrl = String(opt('cafe') || readJson(path.join(__dirname, '설정.json'), {}).cafe || '');
 const cafeId = (cafeUrl.match(/cafes\/(\d{4,12})/) || [])[1] || '';
 const nick = String(opt('nick') || readJson(path.join(board, '과제', '설정.json'), {}).cafeNick || '').trim();
@@ -94,7 +107,8 @@ await closeTab(aioTab);
     .sort((a, b) => b.id - a.id);
   const now = new Date().toISOString();
   const shown = nick || got.found || '';
-  writeJson(outFile, { version: 1, updatedAt: now, nick: shown, byLogin: !nick, days: DAYS, read: got.read, cut: got.cut === true, error: null, posts });
+  if (!nick) rememberNick(got.found);
+  writeJson(outFile, { version: 1, updatedAt: now, nick: shown, byLogin: !nick && !shown, days: DAYS, read: got.read, cut: got.cut === true, error: null, posts });
   const out = opt('out');
   if (out) writeJson(out, { ok: true, nick: shown, posts: posts.length, read: got.read, days: DAYS });
   console.log(`카페 내 글: ${posts.length}건 (${nick ? `닉네임 ${nick}` : `로그인한 계정${shown ? ` ${shown}` : ''}`}, 최근 ${DAYS}일 글 ${got.read}건 중)`);

@@ -59,7 +59,7 @@ function cafeHtml() {
   const menus = [...new Set(c.posts.map((p) => p.menu))];
   const rows = c.posts.filter((p) => (!state.menu || p.menu === state.menu) && (state.tagOnly ? p.tag : true));
   const cell = (x, label) => `<div class="cs-stat"><span>${esc(label)} ${x.count}건</span><strong>조회 ${esc(n1(x.views))}</strong><em class="cs-diff">댓글 ${esc(n1(x.comments))} · 좋아요 ${esc(n1(x.likes))}</em></div>`;
-  return `<form class="pj-form pj-nick" data-nick autocomplete="off"><label><span>카페 닉네임(비우면 지금 로그인한 계정의 글)</span><input name="nick" type="text" maxlength="40" value="${esc(c.nickSetting)}" placeholder="카페에서 쓰는 닉네임"></label><button type="submit" class="btn btn-sm">닉네임 저장</button><button type="button" class="btn btn-sm btn-primary" data-cafe-run>지금 읽기</button></form>
+  return `<form class="pj-form pj-nick" data-nick autocomplete="off"><label><span>꼬리별 관측소 활동 닉네임(고정 · 비우면 Aside에 로그인한 계정의 닉네임을 처음 한 번 확인해 고정)</span><input name="nick" type="text" maxlength="40" value="${esc(c.nickSetting)}" placeholder="카페에서 쓰는 닉네임"></label><button type="submit" class="btn btn-sm">닉네임 고정</button><button type="button" class="btn btn-sm btn-primary" data-cafe-run>지금 읽기</button></form>
     ${c.error ? `<p class="sl-note is-error">마지막 읽기에 실패했습니다(${esc(stamp(c.error.at))}): ${esc(c.error.message)}</p>` : ''}
     ${c.updatedAt ? `<p class="sl-note">${esc(stamp(c.updatedAt))} 읽음 · ${c.byLogin ? '로그인한 계정' : '닉네임'} ${esc(c.nick || '–')} · 최근 ${c.days ?? '–'}일 카페 글 ${(c.read ?? 0).toLocaleString('ko-KR')}건 중 내 글 ${c.posts.length}건${c.cut ? ' · 글이 많아 최근 글까지만 읽었습니다' : ''}${c.nickSetting && c.nickSetting !== c.nick ? ' · 닉네임을 바꿨으면 "지금 읽기"를 눌러 다시 읽어 주세요' : ''}</p>` : '<p class="cs-muted">아직 읽은 글이 없습니다. 닉네임을 적고(또는 비워 두고) "지금 읽기"를 누르면 카페에서 내 글의 제목·조회·댓글·좋아요를 읽어 옵니다(글 목록만 읽습니다).</p>'}
     ${c.posts.length ? `<div class="cs-stats pj-stats">${cell(s.a, 'A 상황형')}${cell(s.b, 'B 소개형')}${cell(s.all, '전체')}${s.menus.slice(0, 3).map((m) => cell(m, m.menu)).join('')}</div>
@@ -91,10 +91,10 @@ function efficiencyHtml() {
       <div class="cs-stat"><span>업무 종류</span><strong>${e.total.kinds}종</strong>${e.total.noBaseline ? `<em class="cs-diff">기준 시간 안 적은 것 ${e.total.noBaseline}종</em>` : ''}</div></div>
     ${e.rows.length ? `<div class="sl-table-wrap"><table class="sl-table"><thead><tr><th>업무 종류</th><th>건수</th><th>AI 작업(분)</th><th>AI 호출</th><th>반려 있던 건</th><th>예전 소요(분/건)</th><th>검수(분/건)</th><th>순절감(분)</th><th></th></tr></thead><tbody>
       ${e.rows.map((r) => `<tr${r.count ? '' : ' class="pj-idle"'}><th scope="row">${esc(r.title)}${r.dept ? ` <span class="cs-muted">${esc(r.dept)}</span>` : ''}</th><td>${r.count}</td><td>${esc(n1(r.aiMinutes))}</td><td>${r.calls}</td><td>${r.rejected}</td>
-        <td><input class="pj-num" type="number" min="0" step="1" inputmode="numeric" data-base="${esc(r.key)}" data-field="before" value="${r.before ?? ''}" aria-label="${esc(r.title)} 예전 소요 시간(분)"></td>
-        <td><input class="pj-num" type="number" min="0" step="1" inputmode="numeric" data-base="${esc(r.key)}" data-field="review" value="${r.review ?? ''}" aria-label="${esc(r.title)} 검수 시간(분)"></td>
-        <td class="cs-diff${dir(r.saved)}">${r.saved == null ? (r.count ? '미집계' : '-') : esc(n1(r.saved))}</td><td><button type="button" class="btn btn-sm" data-base-save="${esc(r.key)}">저장</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="cs-muted">이 기간에 끝낸 업무가 없습니다.</p>'}
-    <p class="sl-note">순절감 시간 = 예전 소요 시간 × 건수 − (AI 작업 시간 + 검수 시간 × 건수). 예전 소요 시간과 검수 시간은 담당자가 적은 값이고, 적지 않은 업무는 0이 아니라 "미집계"입니다. 등록된 업무 종류(고정 절차)는 이 기간에 끝낸 건이 없어도 모두 보여서 기준 시간을 미리 적어 둘 수 있습니다. 고정 절차가 없는 업무는 "직접 지시" 한 줄로 묶입니다. AI 작업 시간에는 대표 답변을 기다린 시간이 들어가지 않습니다.</p>
+        <td><input class="pj-num" type="number" min="0" step="1" inputmode="numeric" data-base="${esc(r.key)}" data-field="before" data-shown="${r.before ?? ''}" value="${r.before ?? ''}" aria-label="${esc(r.title)} 예전 소요 시간(분)"></td>
+        <td><input class="pj-num" type="number" min="0" step="1" inputmode="numeric" data-base="${esc(r.key)}" data-field="review" data-shown="${r.review ?? ''}" value="${r.review ?? ''}" aria-label="${esc(r.title)} 검수 시간(분)"></td>
+        <td class="cs-diff${dir(r.saved)}">${r.saved == null ? (r.count ? '미집계' : '-') : esc(n1(r.saved))}</td><td>${r.isDefault ? '<span class="cs-muted pj-default">기본값</span>' : `<button type="button" class="btn btn-sm btn-ghost" data-base-reset="${esc(r.key)}" title="적은 값을 지우고 기본값으로 돌립니다">기본값으로</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="cs-muted">이 기간에 끝낸 업무가 없습니다.</p>'}
+    <p class="sl-note">순절감 시간 = 예전 소요 시간 × 건수 − (AI 작업 시간 + 검수 시간 × 건수). 예전 소요 시간과 검수 시간은 칸에서 바로 고칠 수 있고, 칸을 벗어나면 그 줄이 저장됩니다. "기본값"이라고 적힌 줄은 담당자가 아직 적지 않아 어림값을 쓴 것입니다(실측이 아니니 실제와 다르면 고쳐 주세요). 등록된 업무 종류(고정 절차)는 이 기간에 끝낸 건이 없어도 모두 보여서 기준 시간을 미리 적어 둘 수 있습니다. 고정 절차가 없는 업무는 "직접 지시" 한 줄로 묶입니다. AI 작업 시간에는 대표 답변을 기다린 시간이 들어가지 않습니다.</p>
     <h3>반려 사유</h3>${kinds.length ? `<p>${kinds.map(([k, v]) => `<span class="cs-flag is-warn">${esc(k)} ${v}건</span>`).join(' ')}</p><p class="sl-note">검토 기록의 사유 글을 낱말 규칙으로 나눈 것이라 틀리게 나뉜 건이 있을 수 있습니다.</p>` : '<p class="cs-muted">이 기간에 반려된 업무가 없습니다.</p>'}`;
 }
 function recruitHtml() {
@@ -139,8 +139,14 @@ function render() {
       : sec('배너 성과 비교', '노출 상담사와 비노출 유사 상담사 · 직전 1주와 노출 1주', bannerHtml()) + sec('고민 주제 집계', '콘텐츠 주제 후보', topicsHtml()) + sec('카페 내 글 반응 · 제목 A/B', '꼬리별 관측소', cafeHtml());
   const keep = [...$('pjMain').querySelectorAll('form.pj-form[data-log] input')].map((i) => [`${i.form.dataset.log}:${i.name}`, i.value]);
   const tableTop = $('pjMain').querySelector('.pj-posts')?.scrollTop || 0;
+  // 기준 시간 칸에 적다 만 값은 다시 그려도 남긴다(한 줄을 저장할 때 다른 줄에 적던 값이 사라지지 않게)
+  const typed = [...$('pjMain').querySelectorAll('input.pj-num')].filter((i) => i.value !== i.dataset.shown).map((i) => [i.dataset.base, i.dataset.field, i.value]);
+  const focused = document.activeElement?.classList?.contains('pj-num') ? [document.activeElement.dataset.base, document.activeElement.dataset.field] : null;
   $('pjMain').innerHTML = `<div class="sl-seg pj-tabs" role="tablist" aria-label="과제 고르기">${TABS.map(([id, label]) => `<button type="button" role="tab" class="${state.tab === id ? 'is-on' : ''}" data-tab="${id}" aria-selected="${state.tab === id}">${esc(label)}</button>`).join('')}</div>${body}`;
   const posts = $('pjMain').querySelector('.pj-posts'); if (posts) posts.scrollTop = tableTop;
+  const numInput = (key, field) => $('pjMain').querySelector(`input.pj-num[data-base="${CSS.escape(key)}"][data-field="${field}"]`);
+  for (const [key, field, value] of typed) { const input = numInput(key, field); if (input && input.dataset.shown !== value) input.value = value; }
+  if (focused) numInput(focused[0], focused[1])?.focus({ preventScroll: true });
   for (const [key, value] of keep) { const [kind, name] = key.split(':'); const input = $('pjMain').querySelector(`form[data-log="${kind}"] input[name="${name}"]`); if (input && value) input.value = value; }
 }
 
@@ -167,6 +173,8 @@ $('pjMain').addEventListener('click', async (ev) => {
     if (t.dataset.armed !== '1') { t.dataset.armed = '1'; t.textContent = '한 번 더'; setTimeout(() => { t.dataset.armed = ''; t.textContent = '삭제'; }, 4000); return; }
     const [kind, id] = t.dataset.logDel.split(':');
     try { await api('POST', '/api/board/project-log-remove', { kind, id }); await load(); } catch (error) { notice(error.message, true); }
+  } else if (t.dataset.baseReset) {
+    try { await api('POST', '/api/board/project-baseline', { key: t.dataset.baseReset, before: 0, review: 0 }); notice('기본값으로 돌렸습니다.'); await load(); } catch (error) { notice(error.message, true); }
   } else if (t.dataset.baseSave) {
     const key = t.dataset.baseSave, val = (f) => $('pjMain').querySelector(`input[data-base="${CSS.escape(key)}"][data-field="${f}"]`)?.value || '';
     try { await api('POST', '/api/board/project-baseline', { key, before: Number(val('before')), review: Number(val('review')) }); notice(''); await load(); } catch (error) { notice(error.message, true); }
@@ -181,6 +189,20 @@ $('pjMain').addEventListener('submit', async (ev) => {
   try { await api('POST', '/api/board/project-log', { kind: form.dataset.log, entry }); form.reset(); notice(''); await load(); } catch (error) { notice(error.message, true); }
 });
 
+// 기준 시간은 칸을 벗어나면(값이 바뀌었으면) 그 줄을 바로 저장한다. 저장 버튼을 따로 누르지 않아도 된다
+let baseTimer = null;
+$('pjMain').addEventListener('change', async (ev) => {
+  const input = ev.target.closest('input.pj-num');
+  if (!input) return;
+  const key = input.dataset.base, val = (f) => $('pjMain').querySelector(`input.pj-num[data-base="${CSS.escape(key)}"][data-field="${f}"]`)?.value || '';
+  if (!(Number(val('before')) > 0)) { notice('예전 소요 시간을 1분 이상으로 적어 주세요. 지우려면 "기본값으로"를 누릅니다.', true); return; }
+  try {
+    await api('POST', '/api/board/project-baseline', { key, before: Number(val('before')), review: Number(val('review')) || 0 });
+    for (const f of ['before', 'review']) { const el = $('pjMain').querySelector(`input.pj-num[data-base="${CSS.escape(key)}"][data-field="${f}"]`); if (el) el.dataset.shown = el.value; }
+    notice('저장했습니다.'); clearTimeout(baseTimer); baseTimer = setTimeout(() => notice(''), 2500);
+    await load();
+  } catch (error) { notice(error.message, true); }
+});
 async function load() {
   try { data = await api('GET', '/api/board/projects'); render(); }
   catch (error) { notice(error.message, true); }

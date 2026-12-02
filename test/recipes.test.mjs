@@ -140,3 +140,26 @@ test('절차 단계의 담당이 Aside 직원이면 절차를 쓰지 않는다(�
   assert.match(blocked.reason, /Aside 직원입니다/);
   assert.ok(recipePlan(root, { id: 'collect', task: 't', asideAgents: ['other-9'] }).plan, '다른 직원이 Aside면 그대로 쓴다');
 });
+
+test('절차의 {{nick}} 자리: 추진 과제에서 적어 둔 카페 활동 닉네임으로 채우고, 없으면 절차를 쓰지 않고 사유를 알린다', (t) => {
+  const root = workspace(t, [{ id: 'cafe-write', when: '카페 글', plan: { stages: [{ ...stage(), done: '{{nick}} 말투로 쓴다(--style {{nick}})' }] } }]);
+  const none = recipePlan(root, { id: 'cafe-write', task: 't' });
+  assert.equal(none.plan, null);
+  assert.match(none.reason, /닉네임을 확인하지 못했습니다/);
+  mkdirSync(join(root, '보관함', '현황판', '과제'), { recursive: true });
+  writeFileSync(join(root, '보관함', '현황판', '과제', '설정.json'), JSON.stringify({ cafeNick: ' 별지기 ' }));
+  const made = recipePlan(root, { id: 'cafe-write', task: 't' });
+  assert.equal(made.plan.stages[0].done, '별지기 말투로 쓴다(--style 별지기)');
+});
+
+test('절차의 {{nick}} 자리: 닉네임이 없으면 시작 전 점검 도구를 한 번 돌려 로그인한 계정의 닉네임을 받아 쓰고, 이미 있으면 도구를 돌리지 않는다', (t) => {
+  const root = workspace(t, [{ id: 'cafe-write', when: '카페 글', preflight: [{ tool: '보관함/꼬리별/도구/check.cjs' }], plan: { stages: [{ ...stage(), done: '{{nick}} 말투, {{nick}} 글 제외' }] } }]);
+  mkdirSync(join(root, '보관함', '꼬리별', '도구'), { recursive: true });
+  writeFileSync(join(root, '보관함', '꼬리별', '도구', 'check.cjs'), '');
+  let ran = 0;
+  const runCheck = (_bin, args) => { ran++; assert.equal(args[1], '--check'); mkdirSync(join(root, '보관함', '현황판', '과제'), { recursive: true }); writeFileSync(join(root, '보관함', '현황판', '과제', '설정.json'), JSON.stringify({ cafeNick: '로그인닉' })); };
+  assert.equal(recipePlan(root, { id: 'cafe-write', task: 't', runCheck }).plan.stages[0].done, '로그인닉 말투, 로그인닉 글 제외');
+  assert.equal(ran, 1, '자리가 여러 곳이어도 한 번만 돌린다');
+  recipePlan(root, { id: 'cafe-write', task: 't', runCheck });
+  assert.equal(ran, 1, '이미 고정된 닉네임이 있으면 다시 확인하지 않는다');
+});

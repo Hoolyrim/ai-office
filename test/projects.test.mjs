@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { isFinishedWork, interviewMonths, addLog, bannerCompare, efficiency, loadLogs, loadProjects, profileRow, rejectKind, removeLog, setBaseline } from '../lib/projects.mjs';
+import { DEFAULT_BASELINES, isFinishedWork, interviewMonths, addLog, bannerCompare, efficiency, loadLogs, loadProjects, profileRow, rejectKind, removeLog, setBaseline } from '../lib/projects.mjs';
 
 const person = (nick, grade, cat, prev, now) => ({ nick, grade, cat, history: [{ w: '2026-11-16', sales: prev, consults: 10, hours: 20 }, { w: '2026-11-23', sales: now, consults: 12, hours: 25 }] });
 
@@ -39,15 +39,18 @@ test('프로필 점검 줄: 빈 항목과 후기에서 집계된 고민 분야·
   assert.deepEqual(profileRow({ nick: '별빛', flag: 'call' }).fields, [], '집계가 없으면 지어내지 않는다');
 });
 
-test('운영 효율: 기준 시간을 적은 업무만 순절감 시간을 계산하고 나머지는 미집계로 둔다. 반려 사유는 낱말로 나눈다', () => {
+test('운영 효율: 적어 둔 기준 시간이 우선하고, 안 적은 업무는 기본값(어림값)으로 계산하며 기본값도 없는 업무만 미집계다. 반려 사유는 낱말로 나눈다', () => {
   const works = [{ key: 'athena-sales', title: '아테나 매출 확인', at: '2026-12-01', activeMs: 120000, calls: 0, rejects: [] }, { key: 'athena-sales', title: '아테나 매출 확인', at: '2026-12-02', activeMs: 60000, calls: 0, rejects: [] },
     { key: 'free', title: '직접 지시', at: '2026-12-01', activeMs: 600000, calls: 8, rejects: ['댓글은 요청 20건 중 18건만 작성됐다'] }, { key: 'free', title: '직접 지시', at: '2026-11-30', activeMs: 60000, calls: 3, rejects: ['출처 링크가 열리지 않는다'] }];
   const dec = efficiency(works, { 'athena-sales': { before: 15, review: 1 } }, { month: '2026-12' });
-  assert.deepEqual(dec.rows.map((r) => [r.key, r.count, r.aiMinutes, r.saved]), [['athena-sales', 2, 3, 25], ['free', 1, 10, null]]);
-  assert.deepEqual(dec.total, { count: 3, aiMinutes: 13, saved: 25, unknown: 1, noBaseline: 1, kinds: 2 });
+  assert.deepEqual(dec.rows.map((r) => [r.key, r.count, r.aiMinutes, r.saved]), [['athena-sales', 2, 3, 25], ['free', 1, 10, 10]], 'free는 기본값 30분·검수 10분: 30 − (10 + 10)');
+  assert.deepEqual(dec.rows.map((r) => r.isDefault), [false, true]);
+  assert.deepEqual([dec.total.count, dec.total.aiMinutes, dec.total.saved, dec.total.unknown], [3, 13, 35, 0]);
+  const odd = efficiency([{ key: 'unknown-kind', title: '기본값 없는 업무', at: '2026-12-01', activeMs: 60000, calls: 1, rejects: [] }], {}, { month: '2026-12' });
+  assert.deepEqual([odd.rows[0].before, odd.rows[0].saved, odd.rows[0].isDefault, odd.total.saved], [null, null, false, null], '기본값도 없으면 0이 아니라 미집계');
   assert.deepEqual(dec.rejectKinds, { '건수·누락': 1 });
   assert.deepEqual(efficiency(works, {}).rejectKinds, { '건수·누락': 1, '근거·자료 부족': 1 });
-  assert.equal(efficiency(works, {}).total.saved, null, '기준 시간이 하나도 없으면 0이 아니라 미집계');
+  assert.equal(DEFAULT_BASELINES['athena-sales'].before > 0, true);
   assert.deepEqual(['사실과 다릅니다', '표현이 지나치게 단정적', '확인 부탁'].map(rejectKind), ['사실 오류', '표현·형식', '기타']);
 });
 
@@ -126,9 +129,9 @@ test('운영 효율: 등록된 업무 종류는 끝낸 건이 없어도 모두 �
   const works = [{ key: 'athena-sales', title: '옛 이름', at: '2026-12-01', activeMs: 120000, calls: 0, rejects: [] }];
   const kinds = [{ key: 'athena-sales', title: '아테나 매출 확인', dept: '아테나관리부' }, { key: 'ad-draft', title: '광고 선정 초안', dept: '광고운영부' }, { key: 'profile-make', title: '상담사 프로필 워드·PPT', dept: '프로필제작부' }, { key: 'free', title: '직접 지시(고정 절차 없음)', dept: '' }];
   const out = efficiency(works, { 'ad-draft': { before: 60, review: 10 } }, { month: '2026-12', kinds });
-  assert.deepEqual(out.rows.map((r) => [r.key, r.title, r.dept, r.count, r.before, r.saved]), [['athena-sales', '아테나 매출 확인', '아테나관리부', 1, null, null],
-    ['ad-draft', '광고 선정 초안', '광고운영부', 0, 60, null], ['profile-make', '상담사 프로필 워드·PPT', '프로필제작부', 0, null, null], ['free', '직접 지시(고정 절차 없음)', '', 0, null, null]]);
-  assert.deepEqual(out.total, { count: 1, aiMinutes: 2, saved: null, unknown: 1, noBaseline: 3, kinds: 4 });
+  assert.deepEqual(out.rows.map((r) => [r.key, r.title, r.dept, r.count, r.before, r.saved]), [['athena-sales', '아테나 매출 확인', '아테나관리부', 1, 10, 6],
+    ['ad-draft', '광고 선정 초안', '광고운영부', 0, 60, null], ['profile-make', '상담사 프로필 워드·PPT', '프로필제작부', 0, 90, null], ['free', '직접 지시(고정 절차 없음)', '', 0, 30, null]], '적은 값(광고 60)이 기본값(90)보다 우선하고, 건수가 없는 줄은 순절감이 없다');
+  assert.deepEqual([out.total.count, out.total.aiMinutes, out.total.saved, out.total.kinds], [1, 2, 6, 4]);
   assert.equal(efficiency(works, {}, { month: '2026-11', kinds }).rows.length, 4, '끝낸 업무가 없는 달에도 종류는 모두 보인다');
 });
 
