@@ -190,6 +190,14 @@ test('실제 브라우저: 같은 계정의 작업은 한 창·한 탭에서 이
   assert.equal(fourth, third);
   assert.equal(launched, 2);
   assert.ok(seen.at(-1).url.endsWith('/four'));
+  // 등록을 마친 작업은 창을 닫고, 다음 작업은 새 창을 띄운다
+  let open = true; fourth.on('close', () => { open = false; });
+  await sessions.withSession(account.id, `${base}/five`, signal, async () => ({ status: 'prepared' }), { closeAfter: (result) => result.status === 'confirmed' });
+  assert.equal(open, true, '끝나지 않은 작업의 창은 열어 둔다');
+  await sessions.withSession(account.id, `${base}/six`, signal, async () => ({ status: 'confirmed' }), { closeAfter: (result) => result.status === 'confirmed' });
+  assert.equal(open, false);
+  assert.notEqual(await job('/seven'), fourth);
+  assert.equal(launched, 3);
 });
 
 test('실제 브라우저: 메일 본문은 화면이 다른 칸을 바꿔도 실패로 보지 않고, 중복 입력과 빈 본문 발송을 막는다', async (t) => {

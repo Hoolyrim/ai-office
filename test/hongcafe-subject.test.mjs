@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BannerError, siteDriverFor } from '../lib/hongcafe-common.mjs';
-import { SUBJECT_BANNER_DRIVER, checkSubjectPayload, readSubjectInputs, registerSubjectBanners, subjectPreview, subjectSummary } from '../lib/hongcafe-subject.mjs';
+import { SITE_COLLECTORS } from '../lib/hongcafe-drivers.mjs';
+import { SUBJECT_BANNER_DRIVER, SUBJECT_INPUT, SUBJECT_INPUT_DRY, checkSubjectPayload, readSubjectInputs, registerSubjectBanners, subjectPreview, subjectSummary } from '../lib/hongcafe-subject.mjs';
 
 const today = '2026-11-27';
 const IMAGES = { 전체: '01.전체.png', 타로: '02.타로.png', 사주: '03.사주.png', 신점: '04.신점.png' };
@@ -192,4 +193,22 @@ test('등록 절차(견본 화면): 한 배너가 상담사에서 멈춰도 다�
   // 최종 제출 뒤 목록에 나타나지 않으면 불확실로 알리고 다음 실행이 이어받을 제목을 남긴다
   await assert.rejects(registerSubjectBanners(fx.page, fx.payload({ 사주: ['다온'] }), { url: fx.url, hooks: fx.hooks }),
     (error) => error.submitted && error.details.pending === '사주 제목' && /최종 제출을 눌렀지만 주제배너 목록에서 "사주 제목"\(2026-11-30 ~ 2026-12-06\)을\(를\) 찾지 못했습니다. 화면 알림: 등록하시겠습니까\? \/ 등록되었습니다\./.test(error.message));
+});
+
+test('등록 전 확인(자동 조회): AI 없이 확정 입력값과 확인표를 쓰고 등록 대상 건수를 알린다', async () => {
+  const ws = workspace({ columns: { 타로: ['연말 타로 특집', '가람', '나리'] } });
+  try {
+    const output = join(ws.root, 'outputs', 't', 'ads', 'ads-5-주제배너-확정입력.json');
+    const { summary } = await SITE_COLLECTORS[SUBJECT_INPUT].run({ root: ws.root, output, ...ws.options });
+    assert.match(summary, /^\[주제배너 등록 전 확인\]\n/); assert.match(summary, /결과: 등록 가능\(등록 대상 1건\)$/);
+    assert.equal(readFileSync(output.replace(/\.json$/, '-확인표.md'), 'utf8'), `${summary}\n`);
+    assert.equal((await checkSubjectPayload(ws.root, JSON.parse(readFileSync(output, 'utf8')), ws.options)).banners.length, 4, '등록 절차의 입력 확인을 그대로 통과한다');
+    await SITE_COLLECTORS[SUBJECT_INPUT_DRY].run({ root: ws.root, output, ...ws.options });
+    assert.equal(JSON.parse(readFileSync(output, 'utf8')).dryRun, true);
+  } finally { ws.cleanup(); }
+  const empty = workspace();
+  try {
+    await assert.rejects(SITE_COLLECTORS[SUBJECT_INPUT].run({ root: empty.root, output: join(empty.root, 'outputs', 't', 'ads', 'x.json'), ...empty.options }),
+      (error) => error instanceof BannerError && /주제배너: 등록할 수 없는 문제가/.test(error.message));
+  } finally { empty.cleanup(); }
 });

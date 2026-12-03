@@ -95,3 +95,12 @@ test('재발송 지시: "수정판 한 번 더 보내줘" 같은 말도 재발�
     assert.equal(externalActionPolicy(['메일 보내줘', no]).allowResend, false, no);
   }
 });
+
+test('웹사이트 자동 등록의 불확실 질문이 안내한 답을 읽는다: "반영 확인"은 확인 처리, "미반영 확인, 다시 진행"은 다시 실행', () => {
+  const flags = (text) => { const { allowResend, retryUncertain, confirmExisting } = externalActionPolicy([text]); return { allowResend, retryUncertain, confirmExisting }; };
+  assert.deepEqual(flags('반영 확인'), { allowResend: false, retryUncertain: false, confirmExisting: true });
+  assert.deepEqual(flags('목록에 반영된 것 확인했어'), { allowResend: false, retryUncertain: false, confirmExisting: true });
+  assert.deepEqual(flags('미반영 확인, 다시 진행'), { allowResend: true, retryUncertain: true, confirmExisting: false });
+  assert.equal(flags('목록에서 반영 확인해줘').confirmExisting, false, '확인해 달라는 부탁은 확인했다는 답이 아니다');
+  assert.deepEqual(flags('다시 진행해줘'), { allowResend: false, retryUncertain: false, confirmExisting: false }, '미반영을 확인했다는 말 없이는 다시 실행하지 않는다');
+});

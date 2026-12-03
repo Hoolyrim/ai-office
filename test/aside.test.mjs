@@ -483,6 +483,24 @@ test('카페 글 직접 등록: 제목과 글·링크 조각을 스크립트에 
   assert.equal(again, 0, '확인된 글은 다시 올리지 않는다');
 });
 
+// 2026-12-02 실사이트: Aside 직원의 글이 공식 API로 나갈 때 간격을 건너뛰어 앞 글 0.02초 뒤에 보냈고 네이버가 403/999로 거부했다
+test('카페 글 공식 API(Aside 직원): 등록 가능 시각(notBefore)까지 기다린 뒤 보내고, 기다리는 중 중지하면 보내지도 기록하지도 않는다', async (t) => {
+  const board = 'https://cafe.naver.com/f-e/cafes/31520563/menus/44';
+  const publication = { id: 'api1', action: 'post', service: 'naver_cafe', connection: ASIDE_CONNECTION, target: board, recipients: [], subject: '댕댕이 귀환' };
+  const body = 'https://www.youtube.com/shorts/jYsBJsmiOIc';
+  const f = asideWork(t, { apiAccounts: ['n1'] });
+  const notBefore = Date.now() + 400;
+  const result = await f.work.deliver({ ...baseDeliver, publication, body, notBefore, execute: async () => { throw new Error('직원 실행은 없어야 한다'); } });
+  assert.equal(result.method, 'api'); assert.equal(f.apiPosts.length, 1);
+  assert.ok(Date.now() >= notBefore - 20, '간격을 다 기다린 뒤 보낸다');
+  const g = asideWork(t, { apiAccounts: ['n1'] });
+  const stop = new AbortController();
+  const running = g.work.deliver({ ...baseDeliver, signal: stop.signal, publication, body, notBefore: Date.now() + 10 * 60 * 1000, execute: async () => '' });
+  setTimeout(() => stop.abort(new Error('중지됨')), 50);
+  await assert.rejects(running, /중지됨/);
+  assert.equal(g.apiPosts.length, 0); assert.deepEqual(records(g.root), []);
+});
+
 test('카페 글 직접 등록: 누르기 전에 어긋나면 직원 실행으로 한 번 넘어가고, 눌렀는지 모르면 다시 시키지 않고 불확실로 멈춘다', async (t) => {
   const board = 'https://cafe.naver.com/f-e/cafes/31520563/menus/44';
   const posted = 'https://cafe.naver.com/ca-fe/cafes/31520563/articles/902';

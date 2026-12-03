@@ -24,6 +24,14 @@ test('절차 파일이 없거나 깨졌으면 절차가 없는 것으로 본다.
   assert.deepEqual(recipeChoices(root), [{ id: 'ok-one', when: '수집만' }], '의도 판별에는 id와 설명만 준다');
 });
 
+test('이 PC 전용 절차(org/recipes.local.json)를 함께 읽고, id가 같으면 전용 절차를 쓴다. 공유 절차 파일이 없거나 깨져도 읽는다', (t) => {
+  const local = (root, recipes) => writeFileSync(join(root, 'org', 'recipes.local.json'), JSON.stringify({ version: 1, recipes }));
+  const root = workspace(t, [{ id: 'shared-one', when: '공유', plan: { stages: [stage()] } }, { id: 'both', when: '공유 쪽', plan: { stages: [stage()] } }]);
+  local(root, [{ id: 'both', when: '이 PC 쪽', plan: { stages: [stage()] } }, { id: 'local-one', when: '전용', plan: { stages: [stage()] } }]);
+  assert.deepEqual(recipeChoices(root), [{ id: 'shared-one', when: '공유' }, { id: 'both', when: '이 PC 쪽' }, { id: 'local-one', when: '전용' }]);
+  for (const broken of [workspace(t), workspace(t, '{')]) { local(broken, [{ id: 'local-one', when: '전용', plan: { stages: [stage()] } }]); assert.deepEqual(loadRecipes(broken).map((r) => r.id), ['local-one']); }
+});
+
 test('자리 표시를 채워 계획을 만든다: 업무 id, 대표 지시 원문', (t) => {
   const root = workspace(t, [{ id: 'collect', when: '수집', plan: { goal: '자료 수집', stages: [stage()], deliverables: ['s1'] } }]);
   const { plan } = recipePlan(root, { id: 'collect', task: '2026-11-24/run-a', request: '3명만 수집해줘\n\n[저장 위치] 이 작업의 산출물은…' });
@@ -32,6 +40,28 @@ test('자리 표시를 채워 계획을 만든다: 업무 id, 대표 지시 원�
   assert.equal(plan.stages[0].done, '대표 지시: "3명만 수집해줘"', '실행기가 덧붙인 저장 위치 안내는 대표 지시가 아니다');
   assert.deepEqual(plan.publications, []);
   assert.equal(recipePlan(root, { id: 'missing', task: 't' }).plan, null);
+});
+
+test('지난 업무 산출물을 참고 입력으로 적은 절차: 이 PC에 없는 파일만 빼고 절차를 쓰고, 있는 파일·보관함 입력·앞 단계는 그대로 둔다', (t) => {
+  const gone = 'outputs/2026-11-05/run-old/community/style.md', kept = 'outputs/2026-11-06/run-old/community/tone.md';
+  const root = workspace(t, [{ id: 'posts', when: '글', plan: { stages: [stage(), stage({ id: 's2', inputs: ['s1', gone, kept, '보관함/없는/양식.md'], dependsOn: ['s1'], output: 'outputs/{{task}}/biz/biz-1-post.json' })] } }]);
+  put(root, kept, new Date('2026-11-06T00:00:00Z'));
+  const made = recipePlan(root, { id: 'posts', task: '2026-12-02/run-a' });
+  assert.deepEqual(made.plan.stages[1].inputs, ['s1', kept, '보관함/없는/양식.md'], '보관함 입력이 없는 것은 계획 검사가 알린다');
+  assert.deepEqual(made.dropped, [gone]);
+});
+
+test('말투 참고 닉네임(cafeStyleNick): 말투를 가리키는 자리에만 쓰고, 내 글을 가려내는 자리는 내 닉네임 그대로다', (t) => {
+  const done = '도구 --style {{nick}} 를 실행한다. subject는 {{nick}} 제목 말투, 본문은 {{nick}} 말투로 쓴다({{nick}}가 직접 쓴 글 먼저). author가 {{nick}}가 아닌지, {{nick}} 글에 댓글을 달지 않는지 본다.';
+  const root = workspace(t, [{ id: 'posts', when: '글', plan: { stages: [stage({ done })] } }]);
+  const setting = join(root, '보관함', '현황판', '과제', '설정.json');
+  mkdirSync(join(setting, '..'), { recursive: true });
+  writeFileSync(setting, JSON.stringify({ cafeNick: '야미' }));
+  assert.ok(!recipePlan(root, { id: 'posts', task: 't' }).plan.stages[0].done.includes('{{'), '없으면 모두 내 닉네임');
+  assert.equal((recipePlan(root, { id: 'posts', task: 't' }).plan.stages[0].done.match(/야미/g) || []).length, 6);
+  writeFileSync(setting, JSON.stringify({ cafeNick: '야미', cafeStyleNick: '아이스베어' }));
+  assert.equal(recipePlan(root, { id: 'posts', task: 't' }).plan.stages[0].done,
+    '도구 --style 아이스베어 를 실행한다. subject는 아이스베어 제목 말투, 본문은 아이스베어 말투로 쓴다(아이스베어가 직접 쓴 글 먼저). author가 야미가 아닌지, 야미 글에 댓글을 달지 않는지 본다.');
 });
 
 test('가장 최근 파일 자리 표시: 무늬에 맞는 파일 중 가장 나중 것을 쓰고, 없으면 절차를 쓰지 않는다', (t) => {

@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BannerError, parseBannerPeriod, pickTwin, siteDriverMark, siteDriverOf } from '../lib/hongcafe-common.mjs';
-import { REAL_PHOTO_DRIVER, checkRealPhotoPayload, formMismatches, readRealPhotoInputs, realPhotoPreview, registerRealPhotoBanner, rowMatches } from '../lib/hongcafe-banner.mjs';
+import { BannerError, parseBannerPeriod, pickTwin, siteCollectorOf, siteDriverMark, siteDriverOf } from '../lib/hongcafe-common.mjs';
+import { SITE_COLLECTORS } from '../lib/hongcafe-drivers.mjs';
+import { REAL_PHOTO_DRIVER, REAL_PHOTO_INPUT, REAL_PHOTO_INPUT_DRY, checkRealPhotoPayload, formMismatches, readRealPhotoInputs, realPhotoPreview, registerRealPhotoBanner, rowMatches } from '../lib/hongcafe-banner.mjs';
 
 const today = '2026-11-25';
 function workspace({ period = '11.30 ~ 12.6', names = ['사랑', '메티스'], images = ['진짜사진_메티스.png', '진짜사진_사랑.png'], hints = {} } = {}) {
@@ -198,4 +199,34 @@ test('등록 절차(견본 화면): 동명이인을 구분하지 못하면 저�
   await assert.rejects(registerRealPhotoBanner(fx.page, await checkRealPhotoPayload(ws.root, payload, ws.options), { url: fx.url, hooks: fx.hooks }),
     (error) => error instanceof BannerError && error.submitted && /목록에서 .*찾지 못했습니다/.test(error.message) && /등록되었습니다/.test(error.message));
   assert.equal(fx.saved.length, 1);
+});
+
+test('사전 확인(자동 조회): AI 없이 확정 입력값과 확인표를 쓰고, 문제가 있으면 모두 모아 알리고 멈춘다', async () => {
+  assert.equal(siteCollectorOf('대표 지시: "x". [자동 조회: hongcafe-real-photo-input-dryrun] 정해진 절차가 읽는다'), REAL_PHOTO_INPUT_DRY);
+  const ws = workspace();
+  try {
+    const output = join(ws.root, 'outputs', 't', 'ads', 'ads-3-진짜사진배너-확정입력.json');
+    const { summary } = await SITE_COLLECTORS[REAL_PHOTO_INPUT].run({ root: ws.root, output, ...ws.options });
+    assert.match(summary, /^\[진짜사진 배너 사전 확인\]\n/); assert.match(summary, /결과: 등록 가능$/);
+    assert.equal(readFileSync(output.replace(/\.json$/, '-확인표.md'), 'utf8'), `${summary}\n`);
+    const payload = JSON.parse(readFileSync(output, 'utf8'));
+    assert.deepEqual([payload.dryRun, payload.errors], [false, []]);
+    assert.equal((await checkRealPhotoPayload(ws.root, payload, ws.options)).counselors.length, 2, '등록 절차의 입력 확인을 그대로 통과한다');
+    await SITE_COLLECTORS[REAL_PHOTO_INPUT_DRY].run({ root: ws.root, output, ...ws.options });
+    assert.equal(JSON.parse(readFileSync(output, 'utf8')).dryRun, true);
+  } finally { ws.cleanup(); }
+  const bad = workspace({ period: '' });
+  try {
+    const output = join(bad.root, 'outputs', 't', 'ads', 'x.json');
+    await assert.rejects(SITE_COLLECTORS[REAL_PHOTO_INPUT].run({ root: bad.root, output, ...bad.options }), (error) => error instanceof BannerError && error.step === '등록 전 확인'
+      && /진짜사진 배너: 등록할 수 없는 문제가 \d+건 있습니다: .*엑셀·이미지를 고쳐 저장한 뒤 다시 지시해 주세요/.test(error.message));
+    assert.match(readFileSync(output.replace(/\.json$/, '-확인표.md'), 'utf8'), /결과: 등록할 수 없습니다/);
+  } finally { bad.cleanup(); }
+});
+
+test('입력 검증: 배너명이 관리자 화면이 받는 30자를 넘으면 등록하지 않는다(잘려 저장되면 반영을 확인하지 못한다)', async () => {
+  const long = workspace({ period: '2027.12.20 ~ 2027.12.26' });
+  try { assert.ok((await readRealPhotoInputs(long.root, long.options)).errors.some((e) => /36자입니다. 관리자 화면은 30자까지만/.test(e))); } finally { long.cleanup(); }
+  const turn = workspace({ period: '12.28 ~ 1.3' });
+  try { assert.deepEqual((await readRealPhotoInputs(turn.root, { ...turn.options, today: '2026-12-20' })).errors, []); } finally { turn.cleanup(); }
 });
