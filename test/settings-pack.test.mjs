@@ -27,7 +27,7 @@ test('설정 파일: 내부 주소와 기준값만 담고, 담당자 본인 정�
   const { pack, included, missing } = exportPack(ownerPc(t));
   const text = JSON.stringify(pack);
   assert.deepEqual(included.map((i) => i.file.split('/').slice(1).join('/')), ['광고운영/도구/설정.json', '상담사관리/도구/설정.json', '현황판/도구/설정.json', '현황판/설정.json', '현황판/과제/기준.json']);
-  assert.deepEqual(missing.map((i) => i.label), ['규정 점검 기준']);
+  assert.deepEqual(missing.map((i) => i.label), ['리스트배너 선정·기록 시트와 정원', '메인배너 등록 명단 시트', '규정 점검 기준']);
   assert.ok(text.includes(ERP) && text.includes(ATHENA));
   for (const personal of ['googleUser', '"manager"', 'managerIds', 'cafeNick', '내닉네임', 'memo']) assert.ok(!text.includes(personal), `담지 않는다: ${personal}`);
   assert.deepEqual(pack.items['보관함/현황판/설정.json'], { managers: ['가나다', '라마바'] });

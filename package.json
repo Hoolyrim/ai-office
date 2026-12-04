@@ -26,7 +26,8 @@
     "doctor": "node scripts/doctor.mjs",
     "migrate": "node scripts/migrate.mjs",
     "office:dist": "node scripts/dist.mjs",
-    "office:settings": "node scripts/settings-pack.mjs"
+    "office:settings": "node scripts/settings-pack.mjs",
+    "ads:setup": "node scripts/ads-setup.mjs"
   },
   "dependencies": {
     "docx": "9.15.2",
