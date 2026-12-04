@@ -53,13 +53,13 @@ function install(settingsFile) {
   // 2) 고정 절차(이 PC 전용 파일). 절차 파일은 작업 공간 보관함에도 둔다
   const target = join(root, 'org', 'recipes.local.json');
   const current = existsSync(target) ? readJson(target) : { version: 1, recipes: [] };
-  const recipes = readdirSync(toolsDir).filter((name) => /^고정절차-.*\.json$/.test(name)).flatMap((name) => {
-    mkdirSync(join(root, ...TOOLS), { recursive: true });
-    copyFileSync(join(toolsDir, name), join(root, ...TOOLS, name));
-    return readJson(join(toolsDir, name)).recipes;
-  });
+  // 도구 폴더(절차가 부르는 확인 도구·절차 파일·안내)는 작업 공간 보관함에 그대로 둔다
+  const tools = readdirSync(toolsDir);
+  mkdirSync(join(root, ...TOOLS), { recursive: true });
+  for (const name of tools) copyFileSync(join(toolsDir, name), join(root, ...TOOLS, name));
+  const recipes = tools.filter((name) => /^고정절차-.*\.json$/.test(name)).flatMap((name) => readJson(join(toolsDir, name)).recipes);
   writeFileSync(target, `${JSON.stringify({ ...current, recipes: mergeById(current.recipes || [], recipes) }, null, 2)}\n`);
-  console.log(`고정 절차 ${recipes.length}개를 넣었습니다.`);
+  console.log(`고정 절차 ${recipes.length}개와 도구 파일 ${tools.length}개를 넣었습니다.`);
   // 3) 내부 주소·시트 위치(설정 파일을 받았을 때)
   if (settingsFile) { console.log(run('settings-pack.mjs', 'import', resolve(settingsFile)).trim()); }
   else console.log('설정 파일은 넣지 않았습니다. 받은 파일이 있으면: node scripts/ads-setup.mjs <설정 파일>');
