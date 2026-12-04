@@ -262,7 +262,7 @@ test('활동명이 같은 상담사: 공개 프로필(아이템)이 있는 상�
 });
 
 test('한 달 치 일괄 선정: 기간을 주차로 끊고, 앞 주차의 선정을 이어 계산해 한 파일로 묶고, 배정 뒤 타이틀 전체를 대조한다', async () => {
-  const { listWeeks, buildSelections, mergeSelections, selectionPreview, finishListTitles, titledPreview, reviewTitles, buildRecord, listRules } = await import('../lib/hongcafe-list.mjs');
+  const { listWeeks, buildSelections, mergeSelections, selectionPreview, finishListTitles, titledPreview, reviewTitles, buildRecord, listRules, buildRulesHtml } = await import('../lib/hongcafe-list.mjs');
   // 기간이 한 주를 넘으면 시작일부터 7일씩, 기간 안에서 시작하는 주차까지
   assert.deepEqual(listWeeks('12.14~12월 말 리스트배너 선정해줘', '2026-12-02').map((w) => [w.start, w.end]), [['2026-12-14', '2026-12-20'], ['2026-12-21', '2026-12-27'], ['2026-12-28', '2027-01-03']]);
   assert.deepEqual(listWeeks('12.14~12.31 선정', '2026-12-02').map((w) => w.start), ['2026-12-14', '2026-12-21', '2026-12-28']);
@@ -313,4 +313,8 @@ test('한 달 치 일괄 선정: 기간을 주차로 끊고, 앞 주차의 선�
   assert.equal(record.history.filter((line) => line[0]).length, 1 + 1 + 15); assert.equal(record.titles.length, 1 + 6);
   assert.ok(record.notes.some((line) => line[1] === '배정 후 검토' && /같은 타이틀: 나\(CE-2/.test(line[2])));
   assert.match(listRules('2026-12-02').map((line) => line.join(' ')).join('\n'), /육성 상담사는 육성 기간\(관리종료 예정일까지, 예: 3개월\) 동안 한 달\(4주\)에 한 번은 먼저 넣는다/);
+  // 규칙 탭 서식: 줄 수는 규칙 줄 수와 같고(남는 줄은 빈 줄로 덮음), 칸 안의 줄바꿈은 <br>, 합친 칸은 없다
+  const rulesHtml = buildRulesHtml('2026-12-02', listRules('2026-12-02').length + 2);
+  assert.equal(rulesHtml.match(/<tr>/g).length, listRules('2026-12-02').length + 2);
+  assert.match(rulesHtml, /① 그린·퍼플 단계가 있음<br>② 상담 분야가 타로·사주·신점/); assert.doesNotMatch(rulesHtml, /colspan|rowspan/);
 });
